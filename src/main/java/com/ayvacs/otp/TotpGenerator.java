@@ -12,25 +12,25 @@ public class TotpGenerator {
     private static final int DEFAULT_DIGITS = 6;
     private static final HashAlgorithm DEFAULT_ALGORITHM = HashAlgorithm.SHA1;
 
-    private final byte[] secret;
+    private final Secret secret;
     private final int timeStep;
     private final int digits;
     private final HashAlgorithm algorithm;
 
 
-    public TotpGenerator(byte[] secret) {
+    public TotpGenerator(Secret secret) {
         this(secret, DEFAULT_TIME_STEP,
                 DEFAULT_DIGITS, DEFAULT_ALGORITHM);
     }
 
 
-    public TotpGenerator(byte[] secret,
+    public TotpGenerator(Secret secret,
                          int timeStep,
                          int digits,
                          HashAlgorithm algorithm)
             throws IllegalArgumentException {
 
-        if (secret == null || secret.length == 0)
+        if (secret == null)
             throw new IllegalArgumentException("Invalid secret.");
 
         if (timeStep <= 0)
@@ -62,7 +62,7 @@ public class TotpGenerator {
                     .array();
 
             Mac mac = Mac.getInstance(algorithm.icaName);
-            mac.init(new SecretKeySpec(secret, algorithm.icaName));
+            mac.init(new SecretKeySpec(secret.getSecret(), algorithm.icaName));
 
             byte[] hash = mac.doFinal(counterBytes);
             int offset = hash[hash.length-1] & 0x0F;
@@ -105,12 +105,5 @@ public class TotpGenerator {
         }
 
         return false;
-    }
-
-
-    public static byte[] generateSecret() {
-        byte[] secret = new byte[20];
-        new SecureRandom().nextBytes(secret);
-        return secret;
     }
 }
