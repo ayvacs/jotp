@@ -10,12 +10,12 @@ public class TotpGenerator {
 
     private static final int DEFAULT_TIME_STEP = 30;
     private static final int DEFAULT_DIGITS = 6;
-    private static final String DEFAULT_ALGORITHM = "HmacSHA1";
+    private static final HashAlgorithm DEFAULT_ALGORITHM = HashAlgorithm.SHA1;
 
     private final byte[] secret;
     private final int timeStep;
     private final int digits;
-    private final String algorithm;
+    private final HashAlgorithm algorithm;
 
 
     public TotpGenerator(byte[] secret) {
@@ -27,25 +27,24 @@ public class TotpGenerator {
     public TotpGenerator(byte[] secret,
                          int timeStep,
                          int digits,
-                         String algorithm)
+                         HashAlgorithm algorithm)
             throws IllegalArgumentException {
 
         if (secret == null || secret.length == 0)
             throw new IllegalArgumentException("Invalid secret.");
-        this.secret = secret;
 
         if (timeStep <= 0)
             throw new IllegalArgumentException("Invalid time step");
-        this.timeStep = timeStep;
 
         if (digits < 6 || digits > 8)
             throw new IllegalArgumentException("Digits must be 6-8");
-        this.digits = digits;
 
-        if (!algorithm.equals("HmacSHA1")
-                && !algorithm.equals("HmacSHA256")
-                && !algorithm.equals("HmacSHA512"))
+        if (algorithm == null)
             throw new IllegalArgumentException("Invalid algorithm");
+
+        this.secret = secret;
+        this.timeStep = timeStep;
+        this.digits = digits;
         this.algorithm = algorithm;
 
     }
@@ -62,8 +61,8 @@ public class TotpGenerator {
                     .putLong(counter)
                     .array();
 
-            Mac mac = Mac.getInstance(algorithm);
-            mac.init(new SecretKeySpec(secret, algorithm));
+            Mac mac = Mac.getInstance(algorithm.icaName);
+            mac.init(new SecretKeySpec(secret, algorithm.icaName));
 
             byte[] hash = mac.doFinal(counterBytes);
             int offset = hash[hash.length-1] & 0x0F;
