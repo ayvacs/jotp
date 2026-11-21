@@ -1,5 +1,9 @@
 package com.ayvacs.otp;
 
+import com.google.gson.FormattingStyle;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.ByteBuffer;
@@ -11,11 +15,15 @@ public class TotpGenerator {
     private static final int DEFAULT_TIME_STEP = 30;
     private static final int DEFAULT_DIGITS = 6;
     private static final HashAlgorithm DEFAULT_ALGORITHM = HashAlgorithm.SHA1;
+    private static final Gson GSON = new GsonBuilder()
+            .setFormattingStyle(FormattingStyle.COMPACT)
+            .create();
 
     private final Secret secret;
     private final int timeStep;
     private final int digits;
     private final HashAlgorithm algorithm;
+
 
 
     public TotpGenerator(Secret secret) {
@@ -106,4 +114,13 @@ public class TotpGenerator {
 
         return false;
     }
+
+    public String toJson() {
+        return GSON.toJson(this);
+    }
+
+    public static TotpGenerator fromJson(String json) {
+        return GSON.fromJson(json, TotpGenerator.class);
+    }
+
 }
