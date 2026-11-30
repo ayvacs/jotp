@@ -161,7 +161,7 @@
 <span class="source-line-no">148</span><span id="line-148">            int binary = ((hash[offset]     &amp; 0x7F) &lt;&lt; 24)</span>
 <span class="source-line-no">149</span><span id="line-149">                       | ((hash[offset + 1] &amp; 0xFF) &lt;&lt; 16)</span>
 <span class="source-line-no">150</span><span id="line-150">                       | ((hash[offset + 2] &amp; 0xFF) &lt;&lt; 8)</span>
-<span class="source-line-no">151</span><span id="line-151">                       | (hash[offset + 3]  &amp; 0xFF);</span>
+<span class="source-line-no">151</span><span id="line-151">                       |  (hash[offset + 3] &amp; 0xFF);</span>
 <span class="source-line-no">152</span><span id="line-152"></span>
 <span class="source-line-no">153</span><span id="line-153">            // reduce to X digits and pad</span>
 <span class="source-line-no">154</span><span id="line-154">            int otp = (int)(binary % Math.pow(10, digits));</span>
@@ -282,8 +282,8 @@
 <span class="source-line-no">269</span><span id="line-269">            throw new IllegalArgumentException("Label must not be null or blank.");</span>
 <span class="source-line-no">270</span><span id="line-270"></span>
 <span class="source-line-no">271</span><span id="line-271">        String encodedLabel = URLEncoder</span>
-<span class="source-line-no">272</span><span id="line-272">                .encode(label, StandardCharsets.UTF_8)</span>
-<span class="source-line-no">273</span><span id="line-273">                .replace("+", "%20");</span>
+<span class="source-line-no">272</span><span id="line-272">            .encode(label, StandardCharsets.UTF_8)</span>
+<span class="source-line-no">273</span><span id="line-273">            .replace("+", "%20");</span>
 <span class="source-line-no">274</span><span id="line-274"></span>
 <span class="source-line-no">275</span><span id="line-275">        StringBuilder sb = new StringBuilder("otpauth://totp/");</span>
 <span class="source-line-no">276</span><span id="line-276">        sb.append(encodedLabel);</span>
@@ -294,94 +294,98 @@
 <span class="source-line-no">281</span><span id="line-281"></span>
 <span class="source-line-no">282</span><span id="line-282">        if (issuer != null &amp;&amp; !issuer.isBlank())</span>
 <span class="source-line-no">283</span><span id="line-283">        {</span>
-<span class="source-line-no">284</span><span id="line-284">            sb.append("&amp;issuer=")</span>
-<span class="source-line-no">285</span><span id="line-285">                .append(URLEncoder</span>
-<span class="source-line-no">286</span><span id="line-286">                .encode(issuer, StandardCharsets.UTF_8)</span>
-<span class="source-line-no">287</span><span id="line-287">                    .replace("+", "%20"));</span>
-<span class="source-line-no">288</span><span id="line-288">        }</span>
-<span class="source-line-no">289</span><span id="line-289"></span>
-<span class="source-line-no">290</span><span id="line-290">        return sb.toString();</span>
-<span class="source-line-no">291</span><span id="line-291">    }</span>
-<span class="source-line-no">292</span><span id="line-292"></span>
+<span class="source-line-no">284</span><span id="line-284">            String encoded = URLEncoder</span>
+<span class="source-line-no">285</span><span id="line-285">                .encode(issuer, StandardCharsets.UTF_8)</span>
+<span class="source-line-no">286</span><span id="line-286">                .replace("+", "%20");</span>
+<span class="source-line-no">287</span><span id="line-287"></span>
+<span class="source-line-no">288</span><span id="line-288">            sb.append("&amp;issuer=").append(encoded);</span>
+<span class="source-line-no">289</span><span id="line-289">        }</span>
+<span class="source-line-no">290</span><span id="line-290"></span>
+<span class="source-line-no">291</span><span id="line-291">        return sb.toString();</span>
+<span class="source-line-no">292</span><span id="line-292">    }</span>
 <span class="source-line-no">293</span><span id="line-293"></span>
-<span class="source-line-no">294</span><span id="line-294">    /**</span>
-<span class="source-line-no">295</span><span id="line-295">     * Parses an {@code otpauth://totp/} URI and returns a configured</span>
-<span class="source-line-no">296</span><span id="line-296">     * {@link TotpGenerator}.  All parameters ({@code algorithm}, {@code digits},</span>
-<span class="source-line-no">297</span><span id="line-297">     * {@code period}) default to RFC/Google-spec values when absent.</span>
-<span class="source-line-no">298</span><span id="line-298">     *</span>
-<span class="source-line-no">299</span><span id="line-299">     * @param uri the {@code otpauth://} URI string to parse</span>
-<span class="source-line-no">300</span><span id="line-300">     * @return a {@link TotpGenerator} configured from the URI</span>
-<span class="source-line-no">301</span><span id="line-301">     * @throws IllegalArgumentException if the URI is malformed, not a TOTP URI,</span>
-<span class="source-line-no">302</span><span id="line-302">     *                                  or the {@code secret} parameter is missing</span>
-<span class="source-line-no">303</span><span id="line-303">     */</span>
-<span class="source-line-no">304</span><span id="line-304">    public static TotpGenerator fromOtpAuthUri(String uri)</span>
-<span class="source-line-no">305</span><span id="line-305">    {</span>
-<span class="source-line-no">306</span><span id="line-306">        if (uri == null)</span>
-<span class="source-line-no">307</span><span id="line-307">            throw new IllegalArgumentException("URI must not be null.");</span>
-<span class="source-line-no">308</span><span id="line-308"></span>
-<span class="source-line-no">309</span><span id="line-309">        URI parsed;</span>
-<span class="source-line-no">310</span><span id="line-310">        try {</span>
-<span class="source-line-no">311</span><span id="line-311">            parsed = URI.create(uri.trim());</span>
-<span class="source-line-no">312</span><span id="line-312">        } catch (IllegalArgumentException e) {</span>
-<span class="source-line-no">313</span><span id="line-313">            throw new IllegalArgumentException("Malformed URI: " + e.getMessage(), e);</span>
+<span class="source-line-no">294</span><span id="line-294"></span>
+<span class="source-line-no">295</span><span id="line-295">    /**</span>
+<span class="source-line-no">296</span><span id="line-296">     * Parses an {@code otpauth://totp/} URI and returns a configured</span>
+<span class="source-line-no">297</span><span id="line-297">     * {@link TotpGenerator}.  All parameters ({@code algorithm}, {@code digits},</span>
+<span class="source-line-no">298</span><span id="line-298">     * {@code period}) default to RFC/Google-spec values when absent.</span>
+<span class="source-line-no">299</span><span id="line-299">     *</span>
+<span class="source-line-no">300</span><span id="line-300">     * @param uri the {@code otpauth://} URI string to parse</span>
+<span class="source-line-no">301</span><span id="line-301">     * @return a {@link TotpGenerator} configured from the URI</span>
+<span class="source-line-no">302</span><span id="line-302">     * @throws IllegalArgumentException if the URI is malformed, not a TOTP URI,</span>
+<span class="source-line-no">303</span><span id="line-303">     *                                  or the {@code secret} parameter is missing</span>
+<span class="source-line-no">304</span><span id="line-304">     */</span>
+<span class="source-line-no">305</span><span id="line-305">    public static TotpGenerator fromOtpAuthUri(String uri)</span>
+<span class="source-line-no">306</span><span id="line-306">    {</span>
+<span class="source-line-no">307</span><span id="line-307">        if (uri == null)</span>
+<span class="source-line-no">308</span><span id="line-308">            throw new IllegalArgumentException("URI must not be null.");</span>
+<span class="source-line-no">309</span><span id="line-309"></span>
+<span class="source-line-no">310</span><span id="line-310">        URI parsed;</span>
+<span class="source-line-no">311</span><span id="line-311">        try</span>
+<span class="source-line-no">312</span><span id="line-312">        {</span>
+<span class="source-line-no">313</span><span id="line-313">            parsed = URI.create(uri.trim());</span>
 <span class="source-line-no">314</span><span id="line-314">        }</span>
-<span class="source-line-no">315</span><span id="line-315"></span>
-<span class="source-line-no">316</span><span id="line-316">        if (!"otpauth".equalsIgnoreCase(parsed.getScheme()))</span>
-<span class="source-line-no">317</span><span id="line-317">            throw new IllegalArgumentException("URI scheme must be 'otpauth'.");</span>
-<span class="source-line-no">318</span><span id="line-318"></span>
-<span class="source-line-no">319</span><span id="line-319">        if (!"totp".equalsIgnoreCase(parsed.getHost()))</span>
-<span class="source-line-no">320</span><span id="line-320">            throw new IllegalArgumentException("URI host must be 'totp'.");</span>
-<span class="source-line-no">321</span><span id="line-321"></span>
-<span class="source-line-no">322</span><span id="line-322">        String query = parsed.getRawQuery();</span>
-<span class="source-line-no">323</span><span id="line-323">        if (query == null || query.isBlank())</span>
-<span class="source-line-no">324</span><span id="line-324">            throw new IllegalArgumentException("URI has no query parameters.");</span>
+<span class="source-line-no">315</span><span id="line-315">        catch (IllegalArgumentException e)</span>
+<span class="source-line-no">316</span><span id="line-316">        {</span>
+<span class="source-line-no">317</span><span id="line-317">            throw new IllegalArgumentException("Malformed URI: " + e.getMessage(), e);</span>
+<span class="source-line-no">318</span><span id="line-318">        }</span>
+<span class="source-line-no">319</span><span id="line-319"></span>
+<span class="source-line-no">320</span><span id="line-320">        if (!"otpauth".equalsIgnoreCase(parsed.getScheme()))</span>
+<span class="source-line-no">321</span><span id="line-321">            throw new IllegalArgumentException("URI scheme must be 'otpauth'.");</span>
+<span class="source-line-no">322</span><span id="line-322"></span>
+<span class="source-line-no">323</span><span id="line-323">        if (!"totp".equalsIgnoreCase(parsed.getHost()))</span>
+<span class="source-line-no">324</span><span id="line-324">            throw new IllegalArgumentException("URI host must be 'totp'.");</span>
 <span class="source-line-no">325</span><span id="line-325"></span>
-<span class="source-line-no">326</span><span id="line-326">        String secretParam = null;</span>
-<span class="source-line-no">327</span><span id="line-327">        String algorithmParam = null;</span>
-<span class="source-line-no">328</span><span id="line-328">        int digitsParam = DEFAULT_DIGITS;</span>
-<span class="source-line-no">329</span><span id="line-329">        int periodParam = DEFAULT_TIME_STEP;</span>
-<span class="source-line-no">330</span><span id="line-330"></span>
-<span class="source-line-no">331</span><span id="line-331">        // split uri</span>
-<span class="source-line-no">332</span><span id="line-332">        for (String part : query.split("&amp;"))</span>
-<span class="source-line-no">333</span><span id="line-333">        {</span>
-<span class="source-line-no">334</span><span id="line-334">            String[] kv = part.split("=", 2);</span>
-<span class="source-line-no">335</span><span id="line-335">            if (kv.length != 2)</span>
-<span class="source-line-no">336</span><span id="line-336">                continue;</span>
-<span class="source-line-no">337</span><span id="line-337"></span>
-<span class="source-line-no">338</span><span id="line-338">            String key = URLDecoder.decode(kv[0], StandardCharsets.UTF_8).toLowerCase();</span>
-<span class="source-line-no">339</span><span id="line-339">            String value = URLDecoder.decode(kv[1], StandardCharsets.UTF_8);</span>
-<span class="source-line-no">340</span><span id="line-340"></span>
-<span class="source-line-no">341</span><span id="line-341">            switch (key)</span>
-<span class="source-line-no">342</span><span id="line-342">            {</span>
-<span class="source-line-no">343</span><span id="line-343">                case "secret"    -&gt; secretParam    = value;</span>
-<span class="source-line-no">344</span><span id="line-344">                case "algorithm" -&gt; algorithmParam = value.toUpperCase();</span>
-<span class="source-line-no">345</span><span id="line-345">                case "digits"    -&gt; digitsParam    = Integer.parseInt(value);</span>
-<span class="source-line-no">346</span><span id="line-346">                case "period"    -&gt; periodParam    = Integer.parseInt(value);</span>
-<span class="source-line-no">347</span><span id="line-347">                default          -&gt; { /* ignore unknown params */ }</span>
-<span class="source-line-no">348</span><span id="line-348">            }</span>
-<span class="source-line-no">349</span><span id="line-349">        }</span>
-<span class="source-line-no">350</span><span id="line-350"></span>
-<span class="source-line-no">351</span><span id="line-351">        if (secretParam == null || secretParam.isBlank())</span>
-<span class="source-line-no">352</span><span id="line-352">            throw new IllegalArgumentException("URI is missing required 'secret' parameter.");</span>
-<span class="source-line-no">353</span><span id="line-353"></span>
-<span class="source-line-no">354</span><span id="line-354">        Secret secret = Secret.fromBase32(secretParam);</span>
-<span class="source-line-no">355</span><span id="line-355"></span>
-<span class="source-line-no">356</span><span id="line-356">        // determine the algo to use</span>
-<span class="source-line-no">357</span><span id="line-357">        HashAlgorithm algorithm = DEFAULT_ALGORITHM;</span>
-<span class="source-line-no">358</span><span id="line-358">        if (algorithmParam != null)</span>
-<span class="source-line-no">359</span><span id="line-359">        {</span>
-<span class="source-line-no">360</span><span id="line-360">            algorithm = switch (algorithmParam)</span>
-<span class="source-line-no">361</span><span id="line-361">            {</span>
-<span class="source-line-no">362</span><span id="line-362">                case "SHA256" -&gt; HashAlgorithm.SHA256;</span>
-<span class="source-line-no">363</span><span id="line-363">                case "SHA512" -&gt; HashAlgorithm.SHA512;</span>
-<span class="source-line-no">364</span><span id="line-364">                default       -&gt; HashAlgorithm.SHA1;</span>
-<span class="source-line-no">365</span><span id="line-365">            };</span>
-<span class="source-line-no">366</span><span id="line-366">        }</span>
-<span class="source-line-no">367</span><span id="line-367"></span>
-<span class="source-line-no">368</span><span id="line-368">        return new TotpGenerator(secret, periodParam, digitsParam, algorithm);</span>
-<span class="source-line-no">369</span><span id="line-369">    }</span>
-<span class="source-line-no">370</span><span id="line-370"></span>
-<span class="source-line-no">371</span><span id="line-371">}</span>
+<span class="source-line-no">326</span><span id="line-326">        String query = parsed.getRawQuery();</span>
+<span class="source-line-no">327</span><span id="line-327">        if (query == null || query.isBlank())</span>
+<span class="source-line-no">328</span><span id="line-328">            throw new IllegalArgumentException("URI has no query parameters.");</span>
+<span class="source-line-no">329</span><span id="line-329"></span>
+<span class="source-line-no">330</span><span id="line-330">        String secretParam = null;</span>
+<span class="source-line-no">331</span><span id="line-331">        String algorithmParam = null;</span>
+<span class="source-line-no">332</span><span id="line-332">        int digitsParam = DEFAULT_DIGITS;</span>
+<span class="source-line-no">333</span><span id="line-333">        int periodParam = DEFAULT_TIME_STEP;</span>
+<span class="source-line-no">334</span><span id="line-334"></span>
+<span class="source-line-no">335</span><span id="line-335">        // split uri</span>
+<span class="source-line-no">336</span><span id="line-336">        for (String part : query.split("&amp;"))</span>
+<span class="source-line-no">337</span><span id="line-337">        {</span>
+<span class="source-line-no">338</span><span id="line-338">            String[] kv = part.split("=", 2);</span>
+<span class="source-line-no">339</span><span id="line-339">            if (kv.length != 2)</span>
+<span class="source-line-no">340</span><span id="line-340">                continue;</span>
+<span class="source-line-no">341</span><span id="line-341"></span>
+<span class="source-line-no">342</span><span id="line-342">            String key = URLDecoder.decode(kv[0], StandardCharsets.UTF_8).toLowerCase();</span>
+<span class="source-line-no">343</span><span id="line-343">            String value = URLDecoder.decode(kv[1], StandardCharsets.UTF_8);</span>
+<span class="source-line-no">344</span><span id="line-344"></span>
+<span class="source-line-no">345</span><span id="line-345">            switch (key)</span>
+<span class="source-line-no">346</span><span id="line-346">            {</span>
+<span class="source-line-no">347</span><span id="line-347">                case "secret"    -&gt; secretParam    = value;</span>
+<span class="source-line-no">348</span><span id="line-348">                case "algorithm" -&gt; algorithmParam = value.toUpperCase();</span>
+<span class="source-line-no">349</span><span id="line-349">                case "digits"    -&gt; digitsParam    = Integer.parseInt(value);</span>
+<span class="source-line-no">350</span><span id="line-350">                case "period"    -&gt; periodParam    = Integer.parseInt(value);</span>
+<span class="source-line-no">351</span><span id="line-351">                default          -&gt; { /* ignore unknown params */ }</span>
+<span class="source-line-no">352</span><span id="line-352">            }</span>
+<span class="source-line-no">353</span><span id="line-353">        }</span>
+<span class="source-line-no">354</span><span id="line-354"></span>
+<span class="source-line-no">355</span><span id="line-355">        if (secretParam == null || secretParam.isBlank())</span>
+<span class="source-line-no">356</span><span id="line-356">            throw new IllegalArgumentException("URI is missing required 'secret' parameter.");</span>
+<span class="source-line-no">357</span><span id="line-357"></span>
+<span class="source-line-no">358</span><span id="line-358">        Secret secret = Secret.fromBase32(secretParam);</span>
+<span class="source-line-no">359</span><span id="line-359"></span>
+<span class="source-line-no">360</span><span id="line-360">        // determine the algo to use</span>
+<span class="source-line-no">361</span><span id="line-361">        HashAlgorithm algorithm = DEFAULT_ALGORITHM;</span>
+<span class="source-line-no">362</span><span id="line-362">        if (algorithmParam != null)</span>
+<span class="source-line-no">363</span><span id="line-363">        {</span>
+<span class="source-line-no">364</span><span id="line-364">            algorithm = switch (algorithmParam)</span>
+<span class="source-line-no">365</span><span id="line-365">            {</span>
+<span class="source-line-no">366</span><span id="line-366">                case "SHA256" -&gt; HashAlgorithm.SHA256;</span>
+<span class="source-line-no">367</span><span id="line-367">                case "SHA512" -&gt; HashAlgorithm.SHA512;</span>
+<span class="source-line-no">368</span><span id="line-368">                default       -&gt; HashAlgorithm.SHA1;</span>
+<span class="source-line-no">369</span><span id="line-369">            };</span>
+<span class="source-line-no">370</span><span id="line-370">        }</span>
+<span class="source-line-no">371</span><span id="line-371"></span>
+<span class="source-line-no">372</span><span id="line-372">        return new TotpGenerator(secret, periodParam, digitsParam, algorithm);</span>
+<span class="source-line-no">373</span><span id="line-373">    }</span>
+<span class="source-line-no">374</span><span id="line-374"></span>
+<span class="source-line-no">375</span><span id="line-375">}</span>
 
 
 
