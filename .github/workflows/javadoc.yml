@@ -18,7 +18,7 @@ jobs:
       - name: Set up JDK
         uses: actions/setup-java@v5
         with:
-          java-version: '27'
+          java-version: '17'
           distribution: 'microsoft'
 
       - name: Generate Javadoc
