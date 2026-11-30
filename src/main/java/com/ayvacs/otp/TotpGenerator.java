@@ -19,15 +19,15 @@ import java.time.Instant;
  * <a href="https://datatracker.ietf.org/doc/html/rfc6238">RFC 6238</a>.
  *
  * <p>A {@code TotpGenerator} is constructed with a {@link Secret} and optional
- * parameters (time step, digit count, hash algorithm).  The defaults —
- * 30-second period, 6 digits, SHA-1 — match the most common authenticator
+ * parameters (time step, digit count, hash algorithm).  The defaults -
+ * 30-second period, 6 digits, SHA-1 - match the most common authenticator
  * app configuration.
  *
  * <pre>{@code
  * Secret secret = Secret.generateSecret();
  * TotpGenerator gen = new TotpGenerator(secret);
  * String code = gen.generate();              // e.g. "482031"
- * boolean ok  = gen.validate(code, Instant.now(), 1);
+ * boolean ok = gen.validate(code, Instant.now(), 1);
  * }</pre>
  */
 public class TotpGenerator {
@@ -48,7 +48,7 @@ public class TotpGenerator {
 
     /**
      * Creates a {@code TotpGenerator} with the default parameters:
-     * 30-second time step, 6 digits, and SHA-1 — the standard configuration
+     * 30-second time step, 6 digits, and SHA-1 - the standard configuration
      * used by Google Authenticator and most other authenticator apps.
      *
      * @param secret the shared secret; must not be {@code null}

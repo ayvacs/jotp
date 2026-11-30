@@ -36,7 +36,7 @@ import java.util.List;
  * A minimal Java Swing desktop application for managing and viewing live TOTP
  * 2FA codes.
  *
- * <p>Codes are displayed in a <strong>2-wide grid</strong> and persisted to
+ * <p>Codes are displayed in a grid and persisted to
  * disk via {@link ProtonAuthenticatorStore} using the Proton Authenticator
  * version-1 JSON schema, allowing direct export/import between this app and
  * Proton Authenticator.

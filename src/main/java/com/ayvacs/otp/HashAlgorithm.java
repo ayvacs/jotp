@@ -1,7 +1,7 @@
 package com.ayvacs.otp;
 
 /**
- * HMAC hash algorithms supported for TOTP and HOTP generation.
+ * Enum for HMAC hash algorithms supported for TOTP and HOTP generation.
  *
  * <p>TOTP (<a href="https://datatracker.ietf.org/doc/html/rfc6238">RFC 6238</a>) and HOTP
  * (<a href="https://datatracker.ietf.org/doc/html/rfc4226">RFC 4226</a>) use an
@@ -11,13 +11,13 @@ package com.ayvacs.otp;
  *
  * <p><b>Choosing an algorithm</b>
  * <ul>
- *   <li>{@link #SHA1} — universally supported by authenticator apps (Google
+ *   <li>{@link #SHA1} - universally supported by authenticator apps (Google
  *       Authenticator, Authy, Microsoft Authenticator, etc.) and is the
  *       {@code otpauth://} default.  Use this unless you have a specific
- *       reason to prefer a stronger digest.</li>
- *   <li>{@link #SHA256} — a reasonable upgrade that is supported by most
+ *       reason to prefer a stronger algorithm.</li>
+ *   <li>{@link #SHA256} - a reasonable upgrade that is supported by most
  *       modern authenticators.</li>
- *   <li>{@link #SHA512} — the strongest option; support in third-party apps
+ *   <li>{@link #SHA512} - the strongest option; support in third-party apps
  *       is less universal.</li>
  * </ul>
  *
@@ -30,13 +30,13 @@ package com.ayvacs.otp;
  * }</pre>
  *
  * @see TotpGenerator
- * @see <a href="https://datatracker.ietf.org/doc/html/rfc6238">RFC 6238 — TOTP</a>
- * @see <a href="https://datatracker.ietf.org/doc/html/rfc4226">RFC 4226 — HOTP</a>
+ * @see <a href="https://datatracker.ietf.org/doc/html/rfc6238">RFC 6238 - TOTP</a>
+ * @see <a href="https://datatracker.ietf.org/doc/html/rfc4226">RFC 4226 - HOTP</a>
  */
 public enum HashAlgorithm {
 
     /**
-     * HMAC-SHA-1 — the default algorithm defined by RFC 4226.
+     * HMAC-SHA-1 - the default algorithm defined by RFC 4226.
      *
      * <p>Produces a 160-bit (20-byte) digest.  The recommended shared secret
      * length is 20 bytes (160 bits).  This is the algorithm assumed by
@@ -47,7 +47,7 @@ public enum HashAlgorithm {
     SHA1("HmacSHA1", "SHA1", 20),
 
     /**
-     * HMAC-SHA-256 — a stronger alternative to {@link #SHA1}.
+     * HMAC-SHA-256 - a stronger alternative to {@link #SHA1}.
      *
      * <p>Produces a 256-bit (32-byte) digest.  The recommended shared secret
      * length is 32 bytes (256 bits).  Supported by most modern authenticator
@@ -57,7 +57,7 @@ public enum HashAlgorithm {
     SHA256("HmacSHA256", "SHA256", 32),
 
     /**
-     * HMAC-SHA-512 — the strongest option.
+     * HMAC-SHA-512 - the strongest option.
      *
      * <p>Produces a 512-bit (64-byte) digest.  The recommended shared secret
      * length is 64 bytes (512 bits).  Third-party authenticator support for

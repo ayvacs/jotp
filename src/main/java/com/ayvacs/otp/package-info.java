@@ -1,5 +1,7 @@
 /**
- * JOTP — a zero-dependency Java library for generating and validating
+ * <h1>JOTP (Java One-Time Password)</h1>
+ *
+ * <p>- a Java 17 library for generating and validating
  * Time-based One-Time Passwords (TOTP) as specified by
  * <a href="https://datatracker.ietf.org/doc/html/rfc6238">RFC 6238</a> (TOTP)
  * and <a href="https://datatracker.ietf.org/doc/html/rfc4226">RFC 4226</a> (HOTP).
@@ -23,30 +25,31 @@
  *
  * <h2>Key classes</h2>
  * <ul>
- *   <li>{@link com.ayvacs.otp.TotpGenerator} — the central class; generates and
+ *   <li>{@link com.ayvacs.otp.TotpGenerator} - the central class; generates and
  *       validates TOTP codes, exports/imports {@code otpauth://} URIs for QR-code
  *       provisioning, and serialises to/from JSON for persistence.</li>
- *   <li>{@link com.ayvacs.otp.Secret} — wraps the raw shared-secret bytes and
+ *   <li>{@link com.ayvacs.otp.Secret} - wraps the raw shared-secret bytes and
  *       provides RFC 4648 Base32 encoding/decoding for interchange with standard
  *       authenticator apps.</li>
- *   <li>{@link com.ayvacs.otp.HashAlgorithm} — enum of supported HMAC algorithms:
+ *   <li>{@link com.ayvacs.otp.HashAlgorithm} - enum of supported HMAC algorithms:
  *       {@code SHA1} (default, universally supported), {@code SHA256}, and
  *       {@code SHA512}.</li>
- *   <li>{@link com.ayvacs.otp.ProtonAuthenticatorStore} — reads and writes
+ *   <li>{@link com.ayvacs.otp.ProtonAuthenticatorStore} - reads and writes
  *       TOTP entries in the Proton Authenticator version-1 JSON format for
  *       easy import/export (stores secrets in unencrypted plaintext).</li>
- *   <li>{@link com.ayvacs.otp.TotpSwingApp} — minimal Java Swing desktop app
- *       that displays live TOTP codes in a 2-wide grid and persists them via
+ *   <li>{@link com.ayvacs.otp.TotpSwingApp} - Swing desktop app
+ *       that incorporates the package to display live TOTP codes in a grid
+ *       and persist them via
  *       {@link com.ayvacs.otp.ProtonAuthenticatorStore}.</li>
  * </ul>
  *
- * <h2>Use-case scenarios</h2>
+ * <h2>Potential use-case scenarios</h2>
  *
  * <h3>Server-side two-factor authentication (2FA)</h3>
  * <p>At registration, generate a secret and display it as a QR code so the user
  * can scan it with their authenticator app.  At login, ask the user for the
  * current code and call {@link com.ayvacs.otp.TotpGenerator#validate validate()}
- * to verify it.  Store only the secret (ideally encrypted at rest) — no codes
+ * to verify it.  Store only the secret (ideally encrypted at rest) - no codes
  * are ever stored.
  *
  * <h3>Provisioning via QR code</h3>
@@ -74,12 +77,12 @@
  * <p>Use the full constructor to specify a non-default algorithm
  * ({@link com.ayvacs.otp.HashAlgorithm#SHA256 SHA256} /
  * {@link com.ayvacs.otp.HashAlgorithm#SHA512 SHA512}), a longer validity
- * window, or 7-/8-digit codes for higher entropy — provided both sides agree
+ * window, or 7-/8-digit codes for higher entropy - provided both sides agree
  * on the parameters.
  *
  * <h3>Desktop 2FA viewer and Proton Authenticator transfer</h3>
  * <p>Run {@link com.ayvacs.otp.TotpSwingApp} to manage an arbitrary number of
- * TOTP codes in a 2-wide Swing grid.  Entries are persisted via
+ * TOTP codes in an application.  Entries are persisted via
  * {@link com.ayvacs.otp.ProtonAuthenticatorStore} using the same JSON schema
  * as Proton Authenticator, making it straightforward to export or import
  * accounts between the two.  Note that the JSON file is <strong>unencrypted
@@ -99,8 +102,8 @@
  * <a href="https://github.com/google/gson">Gson</a> on the class path;
  * all other features have no third-party dependencies.
  *
- * @see <a href="https://datatracker.ietf.org/doc/html/rfc6238">RFC 6238 — TOTP</a>
- * @see <a href="https://datatracker.ietf.org/doc/html/rfc4226">RFC 4226 — HOTP</a>
+ * @see <a href="https://datatracker.ietf.org/doc/html/rfc6238">RFC 6238 - TOTP</a>
+ * @see <a href="https://datatracker.ietf.org/doc/html/rfc4226">RFC 4226 - HOTP</a>
  * @see <a href="https://github.com/google/google-authenticator/wiki/Key-Uri-Format">
  *      Google Authenticator Key URI Format</a>
  *
