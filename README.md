@@ -1,6 +1,6 @@
 <!-- Top banner -->
 <div align="center">
-    <a href="https://ave.is-a.dev/jotp">
+    <a href="https://ayvacs.com/jotp">
         <img
             src="https://raw.githubusercontent.com/ayvacs/jotp/main/assets/banner.jpg"
             width="100%"
@@ -10,7 +10,7 @@
 
 # Java One-Time Password (JOTP)
 
-## [🔗 ave.is-a.dev/jotp</a>](https://ave.is-a.dev/jotp) (full documentation)
+## [🔗 ayvacs.com/jotp</a>](https://ayvacs.com/jotp) (full documentation)
 
 A Java 17 library for generating and validating Time-based One-Time Passwords (TOTP) as specified by [RFC 6238](https://datatracker.ietf.org/doc/html/rfc6238) (TOTP) and [RFC 4226](https://datatracker.ietf.org/doc/html/rfc4226)</a> (HOTP). Also, a Swing application that implements the library and persists the session to disk.
 
