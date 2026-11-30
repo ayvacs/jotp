@@ -27,7 +27,10 @@ The package includes an example Swing GUI application that generates TOTP codes 
 ## Build
 * Build .JAR with Maven:
     
-    `mvn package`
+    ```
+    mvn clean
+    mvn package
+    ```
 
 * Package to `.exe` or `.app` with `jpackage`:
 
