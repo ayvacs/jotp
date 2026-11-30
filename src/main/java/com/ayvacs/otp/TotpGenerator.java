@@ -29,8 +29,10 @@ import java.time.Instant;
  * boolean ok = gen.validate(code, Instant.now(), 1);
  * }</pre>
  */
-public class TotpGenerator {
+public class TotpGenerator
+{
 
+    // STATIC CONSTANTS
     private static final int DEFAULT_TIME_STEP = 30;
     private static final int DEFAULT_DIGITS = 6;
     private static final HashAlgorithm DEFAULT_ALGORITHM = HashAlgorithm.SHA1;
@@ -38,6 +40,7 @@ public class TotpGenerator {
             .setFormattingStyle(FormattingStyle.COMPACT)
             .create();
 
+    // INSTANCE CONSTANTS
     private final Secret secret;
     private final int timeStep;
     private final int digits;
@@ -53,9 +56,11 @@ public class TotpGenerator {
      * @param secret the shared secret; must not be {@code null}
      * @throws IllegalArgumentException if {@code secret} is {@code null}
      */
-    public TotpGenerator(Secret secret) {
+    public TotpGenerator(Secret secret)
+    {
         this(secret, DEFAULT_TIME_STEP,
-                DEFAULT_DIGITS, DEFAULT_ALGORITHM);
+                     DEFAULT_DIGITS,
+                     DEFAULT_ALGORITHM);
     }
 
 
@@ -72,8 +77,8 @@ public class TotpGenerator {
                          int timeStep,
                          int digits,
                          HashAlgorithm algorithm)
-            throws IllegalArgumentException {
-
+            throws IllegalArgumentException
+    {
         if (secret == null)
             throw new IllegalArgumentException("Invalid secret.");
 
@@ -90,7 +95,6 @@ public class TotpGenerator {
         this.timeStep = timeStep;
         this.digits = digits;
         this.algorithm = algorithm;
-
     }
 
 
@@ -106,30 +110,52 @@ public class TotpGenerator {
      * @throws IllegalStateException if the underlying HMAC operation fails
      */
     public String generate(Instant instant)
-            throws IllegalStateException {
-
+            throws IllegalStateException
+    {
         long unixTimeSeconds = instant.getEpochSecond();
+
+        // turn time into a counter;
+        // every second within the same X-second window
+        // yields the same counter.
         long counter = unixTimeSeconds / timeStep;
 
-        try {
+        try
+        {
+            // encode the counter as 8 bytes (big-endian)
             byte[] counterBytes = ByteBuffer.allocate(8)
                     .putLong(counter)
                     .array();
 
+            // HMAC the counter with the shared secret
             Mac mac = Mac.getInstance(algorithm.icaName);
-            mac.init(new SecretKeySpec(secret.getSecret(), algorithm.icaName));
-
+            mac.init(
+                new SecretKeySpec(
+                    secret.getSecret(),
+                    algorithm.icaName));
             byte[] hash = mac.doFinal(counterBytes);
+
+            // dynamic truncation;
+            // turn a 20-byte hash into a X-digit number
+            // choose where to start; lowest 4 bits of the byte
+            // gives us a number from 0-15 incl.
             int offset = hash[hash.length-1] & 0x0F;
 
-            int binary = ((hash[offset] & 0x7F) << 24)
-                            | ((hash[offset + 1] & 0xFF) << 16)
-                            | ((hash[offset + 2] & 0xFF) << 8)
-                            | (hash[offset + 3] & 0xFF);
+            // read 4 bytes & merge into one int
+            // byte at offset   0: shifted left 24 bits: occupies the top 8 bits
+            // byte at offset + 1: shifted left 16 bits: next 8 bits
+            // byte at offset + 2: shifted left  8 bits: next 8 bits
+            // byte at offset + 3: no shift            : bottom 8 bits
+            int binary = ((hash[offset]     & 0x7F) << 24)
+                       | ((hash[offset + 1] & 0xFF) << 16)
+                       | ((hash[offset + 2] & 0xFF) << 8)
+                       | (hash[offset + 3]  & 0xFF);
 
-            int otp = (int) (binary % Math.pow(10, digits));
+            // reduce to X digits and pad
+            int otp = (int)(binary % Math.pow(10, digits));
             return String.format("%0" + digits + "d", otp);
-        } catch (Exception e) {
+        }
+        catch (Exception e)
+        {
             throw new IllegalStateException("TOTP generation failed", e);
         }
     }
@@ -144,7 +170,8 @@ public class TotpGenerator {
      * @throws IllegalStateException if the underlying HMAC operation fails
      */
     public String generate()
-            throws IllegalStateException {
+            throws IllegalStateException
+    {
         return generate(Instant.now());
     }
 
@@ -168,18 +195,26 @@ public class TotpGenerator {
      */
     public boolean validate(String otp,
                             Instant instant,
-                            int allowedWindow) {
-        if (otp == null || !otp.matches("\\d{"+digits+"}"))
+                            int allowedWindow)
+    {
+        if (otp == null
+         || !otp.matches("\\d{"+digits+"}")
+         || allowedWindow < 0)
             return false;
 
-        if (allowedWindow < 0)
-            return false;
+        // validate current step -> this step -> previous step
+        for (int i = -allowedWindow; i <= allowedWindow; i++)
+        {
+            // shift the reference time by i whole steps
+            long adjustedTime = instant.getEpochSecond()
+                                + (long)(i * timeStep);
+            
+            // times before 1970 would produce a negative counter
+            if (adjustedTime < 0)
+                continue;
 
-        for (int i = -allowedWindow; i <= allowedWindow; i++) {
-            long adjustedTime = instant.getEpochSecond() + (long)i*timeStep;
-            if (adjustedTime < 0) continue;
+            // generate and compare
             Instant adjustedInstant = Instant.ofEpochSecond(adjustedTime);
-
             if (generate(adjustedInstant).equals(otp))
                 return true;
         }
@@ -195,7 +230,8 @@ public class TotpGenerator {
      *
      * @return a compact JSON representation of this generator
      */
-    public String toJson() {
+    public String toJson()
+    {
         return GSON.toJson(this);
     }
 
@@ -206,7 +242,8 @@ public class TotpGenerator {
      * @param json the JSON string to parse
      * @return the reconstructed {@link TotpGenerator}
      */
-    public static TotpGenerator fromJson(String json) {
+    public static TotpGenerator fromJson(String json)
+    {
         return GSON.fromJson(json, TotpGenerator.class);
     }
 
@@ -226,11 +263,13 @@ public class TotpGenerator {
      * @return a valid {@code otpauth://} URI string
      * @throws IllegalArgumentException if label is null or blank
      */
-    public String toOtpAuthUri(String label, String issuer) {
+    public String toOtpAuthUri(String label, String issuer)
+    {
         if (label == null || label.isBlank())
             throw new IllegalArgumentException("Label must not be null or blank.");
 
-        String encodedLabel = URLEncoder.encode(label, StandardCharsets.UTF_8)
+        String encodedLabel = URLEncoder
+                .encode(label, StandardCharsets.UTF_8)
                 .replace("+", "%20");
 
         StringBuilder sb = new StringBuilder("otpauth://totp/");
@@ -240,10 +279,12 @@ public class TotpGenerator {
         sb.append("&digits=").append(digits);
         sb.append("&period=").append(timeStep);
 
-        if (issuer != null && !issuer.isBlank()) {
+        if (issuer != null && !issuer.isBlank())
+        {
             sb.append("&issuer=")
-              .append(URLEncoder.encode(issuer, StandardCharsets.UTF_8)
-                      .replace("+", "%20"));
+                .append(URLEncoder
+                .encode(issuer, StandardCharsets.UTF_8)
+                    .replace("+", "%20"));
         }
 
         return sb.toString();
@@ -260,7 +301,8 @@ public class TotpGenerator {
      * @throws IllegalArgumentException if the URI is malformed, not a TOTP URI,
      *                                  or the {@code secret} parameter is missing
      */
-    public static TotpGenerator fromOtpAuthUri(String uri) {
+    public static TotpGenerator fromOtpAuthUri(String uri)
+    {
         if (uri == null)
             throw new IllegalArgumentException("URI must not be null.");
 
@@ -281,18 +323,23 @@ public class TotpGenerator {
         if (query == null || query.isBlank())
             throw new IllegalArgumentException("URI has no query parameters.");
 
-        String secretParam   = null;
+        String secretParam = null;
         String algorithmParam = null;
-        int    digitsParam    = DEFAULT_DIGITS;
-        int    periodParam    = DEFAULT_TIME_STEP;
+        int digitsParam = DEFAULT_DIGITS;
+        int periodParam = DEFAULT_TIME_STEP;
 
-        for (String part : query.split("&")) {
+        // split uri
+        for (String part : query.split("&"))
+        {
             String[] kv = part.split("=", 2);
-            if (kv.length != 2) continue;
-            String key   = URLDecoder.decode(kv[0], StandardCharsets.UTF_8).toLowerCase();
+            if (kv.length != 2)
+                continue;
+
+            String key = URLDecoder.decode(kv[0], StandardCharsets.UTF_8).toLowerCase();
             String value = URLDecoder.decode(kv[1], StandardCharsets.UTF_8);
 
-            switch (key) {
+            switch (key)
+            {
                 case "secret"    -> secretParam    = value;
                 case "algorithm" -> algorithmParam = value.toUpperCase();
                 case "digits"    -> digitsParam    = Integer.parseInt(value);
@@ -306,9 +353,12 @@ public class TotpGenerator {
 
         Secret secret = Secret.fromBase32(secretParam);
 
+        // determine the algo to use
         HashAlgorithm algorithm = DEFAULT_ALGORITHM;
-        if (algorithmParam != null) {
-            algorithm = switch (algorithmParam) {
+        if (algorithmParam != null)
+        {
+            algorithm = switch (algorithmParam)
+            {
                 case "SHA256" -> HashAlgorithm.SHA256;
                 case "SHA512" -> HashAlgorithm.SHA512;
                 default       -> HashAlgorithm.SHA1;

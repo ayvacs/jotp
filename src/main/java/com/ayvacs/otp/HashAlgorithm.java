@@ -33,7 +33,8 @@ package com.ayvacs.otp;
  * @see <a href="https://datatracker.ietf.org/doc/html/rfc6238">RFC 6238 - TOTP</a>
  * @see <a href="https://datatracker.ietf.org/doc/html/rfc4226">RFC 4226 - HOTP</a>
  */
-public enum HashAlgorithm {
+public enum HashAlgorithm
+{
 
     /**
      * HMAC-SHA-1 - the default algorithm defined by RFC 4226.
@@ -110,7 +111,8 @@ public enum HashAlgorithm {
      * @param secretLength recommended shared-secret length in bytes; should be
      *                     at least as long as the HMAC output (RFC 4226 §4)
      */
-    HashAlgorithm(String icaName, String uriName, int secretLength) {
+    HashAlgorithm(String icaName, String uriName, int secretLength)
+    {
         this.icaName = icaName;
         this.uriName = uriName;
         this.secretLength = secretLength;
@@ -125,7 +127,8 @@ public enum HashAlgorithm {
      *         or {@code 64} for {@code SHA1}, {@code SHA256}, and
      *         {@code SHA512} respectively)
      */
-    public int getSecretLength() {
+    public int getSecretLength()
+    {
         return secretLength;
     }
 }

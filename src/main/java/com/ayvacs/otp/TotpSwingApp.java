@@ -58,7 +58,8 @@ import java.util.List;
  * @see ProtonAuthenticatorStore
  * @see TotpGenerator
  */
-public class TotpSwingApp extends JFrame {
+public class TotpSwingApp extends JFrame
+{
 
     private static final Path DEFAULT_VAULT_PATH = Paths.get(
             System.getProperty("user.home"), ".jotp", "proton-authenticator.json");
@@ -84,11 +85,12 @@ public class TotpSwingApp extends JFrame {
      *              must not be {@code null}
      * @throws IllegalArgumentException if {@code store} is {@code null}
      */
-    public TotpSwingApp(ProtonAuthenticatorStore store) {
+    public TotpSwingApp(ProtonAuthenticatorStore store)
+    {
         super("JOTP Authenticator");
-        if (store == null) {
+
+        if (store == null)
             throw new IllegalArgumentException("store must not be null.");
-        }
         this.store = store;
 
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
@@ -102,6 +104,7 @@ public class TotpSwingApp extends JFrame {
 
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.add(gridPanel, BorderLayout.NORTH);
+
         JScrollPane scrollPane = new JScrollPane(wrapper);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
         add(scrollPane, BorderLayout.CENTER);
@@ -123,15 +126,25 @@ public class TotpSwingApp extends JFrame {
      *             Authenticator JSON file; defaults to
      *             {@code ~/.jotp/proton-authenticator.json}
      */
-    public static void main(String[] args) {
-        Path vaultPath = args.length > 0 ? Paths.get(args[0]) : DEFAULT_VAULT_PATH;
+    public static void main(String[] args)
+    {
+        Path vaultPath = (args.length > 0)
+            ? Paths.get(args[0])
+            : DEFAULT_VAULT_PATH;
+
+        // swing is not thread-safe
+        // so all creation and modification of GUI components
+        // must happen on one specific thread,
+        // the Event Dispatch Thread (EDT)
         SwingUtilities.invokeLater(() -> {
-            TotpSwingApp app = new TotpSwingApp(new ProtonAuthenticatorStore(vaultPath));
+            ProtonAuthenticatorStore store = new ProtonAuthenticatorStore(vaultPath);
+            TotpSwingApp app = new TotpSwingApp(store);
             app.setVisible(true);
         });
     }
 
-    private JPanel buildHeaderPanel() {
+    private JPanel buildHeaderPanel()
+    {
         JPanel header = new JPanel();
         header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
 
@@ -157,10 +170,14 @@ public class TotpSwingApp extends JFrame {
         return header;
     }
 
-    private void loadVault() {
-        try {
+    private void loadVault()
+    {
+        try
+        {
             vault = store.load();
-        } catch (IOException ex) {
+        }
+        catch (IOException ex)
+        {
             vault = new Vault();
             JOptionPane.showMessageDialog(this,
                     "Failed to load vault: " + ex.getMessage(),
@@ -170,9 +187,12 @@ public class TotpSwingApp extends JFrame {
     }
 
     private void saveVault() {
-        try {
+        try
+        {
             store.save(vault);
-        } catch (IOException ex) {
+        }
+        catch (IOException ex)
+        {
             JOptionPane.showMessageDialog(this,
                     "Failed to save vault: " + ex.getMessage(),
                     "Save Error",
@@ -180,25 +200,31 @@ public class TotpSwingApp extends JFrame {
         }
     }
 
-    private void rebuildGrid() {
+    private void rebuildGrid()
+    {
         gridPanel.removeAll();
         cards.clear();
 
-        if (vault.entries.isEmpty()) {
+        if (vault.entries.isEmpty())
+        {
             JLabel empty = new JLabel("No 2FA codes yet. Click \"+ Add Code\" to add one.");
             empty.setBorder(BorderFactory.createEmptyBorder(20, 10, 20, 10));
             gridPanel.add(empty);
-        } else {
-            for (Entry entry : vault.entries) {
-                if (entry.content == null || entry.content.uri == null) {
+        }
+        else
+        {
+            for (Entry entry : vault.entries)
+            {
+                if (entry.content == null || entry.content.uri == null)
                     continue;
-                }
+
                 if (entry.content.entryType != null
-                        && !"Totp".equalsIgnoreCase(entry.content.entryType)) {
+                 && !"Totp".equalsIgnoreCase(entry.content.entryType))
                     continue;
-                }
+
                 CardView card = createCard(entry);
-                if (card != null) {
+                if (card != null)
+                {
                     cards.add(card);
                     gridPanel.add(card.panel);
                 }
@@ -210,11 +236,15 @@ public class TotpSwingApp extends JFrame {
         refreshCodes();
     }
 
-    private CardView createCard(Entry entry) {
+    private CardView createCard(Entry entry)
+    {
         TotpGenerator generator;
-        try {
+        try
+        {
             generator = TotpGenerator.fromOtpAuthUri(entry.content.uri);
-        } catch (IllegalArgumentException ex) {
+        }
+        catch (IllegalArgumentException ex)
+        {
             return null;
         }
 
@@ -238,7 +268,8 @@ public class TotpSwingApp extends JFrame {
         titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 14f));
         top.add(titleLabel);
 
-        if (!issuer.isBlank()) {
+        if (!issuer.isBlank())
+        {
             JLabel issuerLabel = new JLabel(issuer);
             issuerLabel.setFont(issuerLabel.getFont().deriveFont(11f));
             issuerLabel.setForeground(Color.GRAY);
@@ -283,10 +314,12 @@ public class TotpSwingApp extends JFrame {
         return new CardView(panel, codeLabel, timerLabel, generator, period);
     }
 
-    private void refreshCodes() {
+    private void refreshCodes()
+    {
         Instant now = Instant.now();
         long epochSeconds = now.getEpochSecond();
-        for (CardView card : cards) {
+        for (CardView card : cards)
+        {
             String code = card.generator.generate(now);
             long remaining = card.period - (epochSeconds % card.period);
             card.codeLabel.setText(formatCode(code));
@@ -294,14 +327,16 @@ public class TotpSwingApp extends JFrame {
         }
     }
 
-    private static String formatCode(String code) {
-        if (code.length() == 6) {
+    private static String formatCode(String code)
+    {
+        if (code.length() == 6)
             return code.substring(0, 3) + " " + code.substring(3);
-        }
+
         return code;
     }
 
-    private void showAddDialog() {
+    private void showAddDialog()
+    {
         JTextField uriField = new JTextField(28);
         JTextField nameField = new JTextField(28);
         JTextField issuerField = new JTextField(28);
@@ -339,24 +374,30 @@ public class TotpSwingApp extends JFrame {
                 this, container, "Add 2FA Code",
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
 
-        if (result != JOptionPane.OK_OPTION) {
+        if (result != JOptionPane.OK_OPTION)
+        {
             return;
         }
 
-        try {
+        try
+        {
             String rawUri = uriField.getText().trim();
             String name = nameField.getText().trim();
             String note = noteField.getText().trim();
 
             String finalUri;
-            if (!rawUri.isEmpty()) {
+            if (!rawUri.isEmpty())
+            {
                 TotpGenerator.fromOtpAuthUri(rawUri);
                 finalUri = rawUri;
-                if (name.isEmpty()) {
+                if (name.isEmpty())
+                {
                     String parsedIssuer = ProtonAuthenticatorStore.parseIssuer(rawUri);
                     name = parsedIssuer.isEmpty() ? "Imported Account" : parsedIssuer;
                 }
-            } else {
+            }
+            else
+            {
                 Secret secret = Secret.fromBase32(secretField.getText().trim());
                 int period = Integer.parseInt(periodField.getText().trim());
                 int digits = (Integer) digitsBox.getSelectedItem();
@@ -370,7 +411,9 @@ public class TotpSwingApp extends JFrame {
             vault.entries.add(entry);
             saveVault();
             rebuildGrid();
-        } catch (Exception ex) {
+        }
+        catch (Exception ex)
+        {
             JOptionPane.showMessageDialog(this,
                     "Could not add entry: " + ex.getMessage(),
                     "Invalid Input",
@@ -383,6 +426,7 @@ public class TotpSwingApp extends JFrame {
             JLabel codeLabel,
             JLabel timerLabel,
             TotpGenerator generator,
-            int period) {
+            int period)
+    {
     }
 }

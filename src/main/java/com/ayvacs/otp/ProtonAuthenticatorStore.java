@@ -48,7 +48,8 @@ import java.util.UUID;
  * @see TotpSwingApp
  * @see TotpGenerator#fromOtpAuthUri(String)
  */
-public class ProtonAuthenticatorStore {
+public class ProtonAuthenticatorStore
+{
 
     /** Current Proton Authenticator JSON schema version supported by this store. */
     public static final int SCHEMA_VERSION = 1;
@@ -66,10 +67,11 @@ public class ProtonAuthenticatorStore {
      * @param filePath path to the JSON file on disk; must not be {@code null}
      * @throws IllegalArgumentException if {@code filePath} is {@code null}
      */
-    public ProtonAuthenticatorStore(Path filePath) {
-        if (filePath == null) {
+    public ProtonAuthenticatorStore(Path filePath)
+    {
+        if (filePath == null)
             throw new IllegalArgumentException("filePath must not be null.");
-        }
+
         this.filePath = filePath;
     }
 
@@ -78,7 +80,8 @@ public class ProtonAuthenticatorStore {
      *
      * @return the file path
      */
-    public Path getFilePath() {
+    public Path getFilePath()
+    {
         return filePath;
     }
 
@@ -91,21 +94,22 @@ public class ProtonAuthenticatorStore {
      * @return the loaded (or newly initialised empty) {@link Vault}
      * @throws IOException if reading or parsing the file fails
      */
-    public Vault load() throws IOException {
-        if (!Files.exists(filePath)) {
+    public Vault load() throws IOException
+    {
+        if (!Files.exists(filePath))
             return new Vault();
-        }
+
         String json = Files.readString(filePath, StandardCharsets.UTF_8);
-        if (json.isBlank()) {
+        if (json.isBlank())
             return new Vault();
-        }
+
         Vault vault = GSON.fromJson(json, Vault.class);
-        if (vault == null) {
+        if (vault == null)
             return new Vault();
-        }
-        if (vault.entries == null) {
+
+        if (vault.entries == null)
             vault.entries = new ArrayList<>();
-        }
+
         return vault;
     }
 
@@ -120,14 +124,15 @@ public class ProtonAuthenticatorStore {
      * @throws IOException              if writing the file fails
      * @throws IllegalArgumentException if {@code vault} is {@code null}
      */
-    public void save(Vault vault) throws IOException {
-        if (vault == null) {
+    public void save(Vault vault) throws IOException
+    {
+        if (vault == null)
             throw new IllegalArgumentException("vault must not be null.");
-        }
+
         Path parent = filePath.getParent();
-        if (parent != null) {
+        if (parent != null)
             Files.createDirectories(parent);
-        }
+
         Files.writeString(filePath, GSON.toJson(vault), StandardCharsets.UTF_8);
     }
 
@@ -142,15 +147,19 @@ public class ProtonAuthenticatorStore {
      * @throws IllegalArgumentException if {@code name} is blank or {@code uri}
      *                                  is not a valid TOTP URI
      */
-    public static Entry createEntry(String name, String uri, String note) {
-        if (name == null || name.isBlank()) {
+    public static Entry createEntry(String name, String uri, String note)
+    {
+        if (name == null || name.isBlank())
             throw new IllegalArgumentException("Account name must not be blank.");
-        }
+        if (note == null || note.isBlank())
+            note = "";
+
         // Validate URI structure and secret using TotpGenerator
         TotpGenerator.fromOtpAuthUri(uri);
 
+        String id = UUID.randomUUID().toString();
         Content content = new Content(name.trim(), uri.trim(), "Totp");
-        return new Entry(UUID.randomUUID().toString(), content, note == null ? "" : note);
+        return new Entry(id, content, note);
     }
 
     /**
@@ -160,15 +169,19 @@ public class ProtonAuthenticatorStore {
      * @param uri the {@code otpauth://} URI string
      * @return time step in seconds (always &gt; 0)
      */
-    public static int parsePeriod(String uri) {
+    public static int parsePeriod(String uri)
+    {
         String value = queryParam(uri, "period");
-        if (value != null) {
-            try {
+        if (value != null)
+        {
+            try
+            {
                 int parsed = Integer.parseInt(value);
-                if (parsed > 0) {
+                if (parsed > 0)
                     return parsed;
-                }
-            } catch (NumberFormatException ignored) {
+            }
+            catch (NumberFormatException ignored)
+            {
                 // Fall back to RFC 6238 default
             }
         }
@@ -182,40 +195,51 @@ public class ProtonAuthenticatorStore {
      * @param uri the {@code otpauth://} URI string
      * @return decoded issuer name, or {@code ""} if not present
      */
-    public static String parseIssuer(String uri) {
+    public static String parseIssuer(String uri)
+    {
         String value = queryParam(uri, "issuer");
-        return value == null ? "" : value;
+        return (value == null)
+            ? ""
+            : value;
     }
 
-    private static String queryParam(String uri, String targetKey) {
-        if (uri == null || uri.isBlank()) {
+    private static String queryParam(String uri, String targetKey)
+    {
+        if (uri == null || uri.isBlank())
             return null;
-        }
-        try {
+
+        try
+        {
+            // extract the query string
             String query = URI.create(uri.trim()).getRawQuery();
-            if (query == null) {
+            if (query == null)
                 return null;
-            }
-            for (String part : query.split("&")) {
+
+            // walk through the pairs
+            for (String part : query.split("&"))
+            {
                 String[] kv = part.split("=", 2);
-                if (kv.length != 2) {
+                if (kv.length != 2)
                     continue;
-                }
+
                 String key = URLDecoder.decode(kv[0], StandardCharsets.UTF_8);
-                if (targetKey.equalsIgnoreCase(key)) {
+                if (targetKey.equalsIgnoreCase(key))
                     return URLDecoder.decode(kv[1], StandardCharsets.UTF_8);
-                }
             }
-        } catch (IllegalArgumentException ignored) {
+        }
+        catch (IllegalArgumentException ignored)
+        {
             return null;
         }
+
         return null;
     }
 
     /**
      * Root JSON object of a Proton Authenticator export/import file.
      */
-    public static class Vault {
+    public static class Vault
+    {
 
         /** Schema version (always {@code 1}). */
         public int version = SCHEMA_VERSION;
@@ -224,14 +248,16 @@ public class ProtonAuthenticatorStore {
         public List<Entry> entries = new ArrayList<>();
 
         /** Creates an empty vault at {@link #SCHEMA_VERSION}. */
-        public Vault() {
+        public Vault()
+        {
         }
     }
 
     /**
      * A single authenticator entry inside a {@link Vault}.
      */
-    public static class Entry {
+    public static class Entry
+    {
 
         /** Unique identifier for this entry (typically a UUID). */
         public String id;
@@ -243,7 +269,8 @@ public class ProtonAuthenticatorStore {
         public String note;
 
         /** No-arg constructor for Gson deserialisation. */
-        public Entry() {
+        public Entry()
+        {
         }
 
         /**
@@ -253,7 +280,8 @@ public class ProtonAuthenticatorStore {
          * @param content entry payload containing name, URI, and type
          * @param note    optional note
          */
-        public Entry(String id, Content content, String note) {
+        public Entry(String id, Content content, String note)
+        {
             this.id = id;
             this.content = content;
             this.note = note;
@@ -264,7 +292,8 @@ public class ProtonAuthenticatorStore {
      * Payload of an {@link Entry}, matching Proton Authenticator's
      * {@code content} object.
      */
-    public static class Content {
+    public static class Content
+    {
 
         /** Human-readable account label displayed in the UI. */
         public String name;
@@ -277,7 +306,8 @@ public class ProtonAuthenticatorStore {
         public String entryType = "Totp";
 
         /** No-arg constructor for Gson deserialisation. */
-        public Content() {
+        public Content()
+        {
         }
 
         /**
@@ -287,7 +317,8 @@ public class ProtonAuthenticatorStore {
          * @param uri       {@code otpauth://totp/} URI
          * @param entryType entry type (typically {@code "Totp"})
          */
-        public Content(String name, String uri, String entryType) {
+        public Content(String name, String uri, String entryType)
+        {
             this.name = name;
             this.uri = uri;
             this.entryType = entryType;
