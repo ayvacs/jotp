@@ -15,6 +15,12 @@ public class Secret {
     private final byte[] secret;
 
 
+    /**
+     * Creates a {@code Secret} from raw bytes.
+     *
+     * @param secret the raw secret bytes; must not be {@code null} or empty
+     * @throws IllegalArgumentException if {@code secret} is {@code null} or empty
+     */
     public Secret(byte[] secret)
             throws IllegalArgumentException {
 
@@ -24,6 +30,11 @@ public class Secret {
     }
 
 
+    /**
+     * Returns the raw secret bytes.
+     *
+     * @return the secret bytes; never {@code null}
+     */
     public byte[] getSecret() { return secret; }
 
 

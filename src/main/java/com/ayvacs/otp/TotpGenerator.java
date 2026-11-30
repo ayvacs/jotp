@@ -14,6 +14,22 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Instant;
 
+/**
+ * Generates and validates Time-based One-Time Passwords (TOTP) as defined by
+ * <a href="https://datatracker.ietf.org/doc/html/rfc6238">RFC 6238</a>.
+ *
+ * <p>A {@code TotpGenerator} is constructed with a {@link Secret} and optional
+ * parameters (time step, digit count, hash algorithm).  The defaults —
+ * 30-second period, 6 digits, SHA-1 — match the most common authenticator
+ * app configuration.
+ *
+ * <pre>{@code
+ * Secret secret = Secret.generateSecret();
+ * TotpGenerator gen = new TotpGenerator(secret);
+ * String code = gen.generate();              // e.g. "482031"
+ * boolean ok  = gen.validate(code, Instant.now(), 1);
+ * }</pre>
+ */
 public class TotpGenerator {
 
     private static final int DEFAULT_TIME_STEP = 30;
@@ -30,12 +46,29 @@ public class TotpGenerator {
 
 
 
+    /**
+     * Creates a {@code TotpGenerator} with the default parameters:
+     * 30-second time step, 6 digits, and SHA-1 — the standard configuration
+     * used by Google Authenticator and most other authenticator apps.
+     *
+     * @param secret the shared secret; must not be {@code null}
+     * @throws IllegalArgumentException if {@code secret} is {@code null}
+     */
     public TotpGenerator(Secret secret) {
         this(secret, DEFAULT_TIME_STEP,
                 DEFAULT_DIGITS, DEFAULT_ALGORITHM);
     }
 
 
+    /**
+     * Creates a fully configured {@code TotpGenerator}.
+     *
+     * @param secret    the shared secret; must not be {@code null}
+     * @param timeStep  validity window of each code in seconds; must be &gt; 0
+     * @param digits    number of digits in each OTP code; must be 6, 7, or 8
+     * @param algorithm HMAC hash algorithm to use; must not be {@code null}
+     * @throws IllegalArgumentException if any parameter fails its validation
+     */
     public TotpGenerator(Secret secret,
                          int timeStep,
                          int digits,
@@ -62,6 +95,17 @@ public class TotpGenerator {
     }
 
 
+    /**
+     * Generates a TOTP code for the given point in time.
+     *
+     * <p>The counter value is derived by dividing the Unix epoch-second of
+     * {@code instant} by the configured time step (default 30 s), matching
+     * the RFC 6238 T-step algorithm.
+     *
+     * @param instant the point in time for which to generate the code
+     * @return zero-padded OTP string of length equal to the configured digit count
+     * @throws IllegalStateException if the underlying HMAC operation fails
+     */
     public String generate(Instant instant)
             throws IllegalStateException {
 
@@ -92,12 +136,37 @@ public class TotpGenerator {
     }
 
 
+    /**
+     * Generates a TOTP code for the current wall-clock time.
+     *
+     * <p>Equivalent to {@code generate(Instant.now())}.
+     *
+     * @return zero-padded OTP string of length equal to the configured digit count
+     * @throws IllegalStateException if the underlying HMAC operation fails
+     */
     public String generate()
             throws IllegalStateException {
         return generate(Instant.now());
     }
 
 
+    /**
+     * Validates a TOTP code against a reference instant, allowing for clock skew
+     * between the client and server.
+     *
+     * <p>The check is performed over the range
+     * {@code [instant − allowedWindow × timeStep, instant + allowedWindow × timeStep]},
+     * one time-step per iteration.  An {@code allowedWindow} of {@code 1} is
+     * typically sufficient to handle minor clock drift.
+     *
+     * @param otp           the OTP string to validate
+     * @param instant       the reference point in time (normally {@code Instant.now()})
+     * @param allowedWindow number of time steps to check on either side of
+     *                      {@code instant}; use {@code 0} for strict validation
+     * @return {@code true} if the code matches any allowed time step,
+     *         {@code false} otherwise (including if {@code otp} is {@code null},
+     *         not the right digit length, or {@code allowedWindow} is negative)
+     */
     public boolean validate(String otp,
                             Instant instant,
                             int allowedWindow) {
@@ -119,10 +188,25 @@ public class TotpGenerator {
         return false;
     }
 
+    /**
+     * Serialises this generator to a compact JSON string using Gson.
+     *
+     * <p>The resulting string can be stored and later restored via
+     * {@link #fromJson(String)}.
+     *
+     * @return a compact JSON representation of this generator
+     */
     public String toJson() {
         return GSON.toJson(this);
     }
 
+    /**
+     * Deserialises a {@code TotpGenerator} from a JSON string previously
+     * produced by {@link #toJson()}.
+     *
+     * @param json the JSON string to parse
+     * @return the reconstructed {@link TotpGenerator}
+     */
     public static TotpGenerator fromJson(String json) {
         return GSON.fromJson(json, TotpGenerator.class);
     }
