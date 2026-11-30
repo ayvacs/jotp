@@ -6,7 +6,11 @@ import com.google.gson.GsonBuilder;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import java.net.URI;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Instant;
 
@@ -121,6 +125,114 @@ public class TotpGenerator {
 
     public static TotpGenerator fromJson(String json) {
         return GSON.fromJson(json, TotpGenerator.class);
+    }
+
+
+    /**
+     * Generates a standard {@code otpauth://totp/} URI for this generator.
+     * The URI encodes all parameters needed to reconstruct the generator and
+     * can be rendered as a QR code for import into authenticator apps.
+     *
+     * <p>Format: {@code otpauth://totp/<label>?secret=<base32>&issuer=<issuer>
+     * &algorithm=<alg>&digits=<digits>&period=<step>}
+     *
+     * @param label  human-readable account name shown in the authenticator app
+     *               (e.g. {@code "user@example.com"})
+     * @param issuer service or organisation name shown in the authenticator app
+     *               (e.g. {@code "MyApp"}); may be {@code null} to omit
+     * @return a valid {@code otpauth://} URI string
+     * @throws IllegalArgumentException if label is null or blank
+     */
+    public String toOtpAuthUri(String label, String issuer) {
+        if (label == null || label.isBlank())
+            throw new IllegalArgumentException("Label must not be null or blank.");
+
+        String encodedLabel = URLEncoder.encode(label, StandardCharsets.UTF_8)
+                .replace("+", "%20");
+
+        StringBuilder sb = new StringBuilder("otpauth://totp/");
+        sb.append(encodedLabel);
+        sb.append("?secret=").append(secret.toBase32());
+        sb.append("&algorithm=").append(algorithm.uriName);
+        sb.append("&digits=").append(digits);
+        sb.append("&period=").append(timeStep);
+
+        if (issuer != null && !issuer.isBlank()) {
+            sb.append("&issuer=")
+              .append(URLEncoder.encode(issuer, StandardCharsets.UTF_8)
+                      .replace("+", "%20"));
+        }
+
+        return sb.toString();
+    }
+
+
+    /**
+     * Parses an {@code otpauth://totp/} URI and returns a configured
+     * {@link TotpGenerator}.  All parameters ({@code algorithm}, {@code digits},
+     * {@code period}) default to RFC/Google-spec values when absent.
+     *
+     * @param uri the {@code otpauth://} URI string to parse
+     * @return a {@link TotpGenerator} configured from the URI
+     * @throws IllegalArgumentException if the URI is malformed, not a TOTP URI,
+     *                                  or the {@code secret} parameter is missing
+     */
+    public static TotpGenerator fromOtpAuthUri(String uri) {
+        if (uri == null)
+            throw new IllegalArgumentException("URI must not be null.");
+
+        URI parsed;
+        try {
+            parsed = URI.create(uri.trim());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Malformed URI: " + e.getMessage(), e);
+        }
+
+        if (!"otpauth".equalsIgnoreCase(parsed.getScheme()))
+            throw new IllegalArgumentException("URI scheme must be 'otpauth'.");
+
+        if (!"totp".equalsIgnoreCase(parsed.getHost()))
+            throw new IllegalArgumentException("URI host must be 'totp'.");
+
+        String query = parsed.getRawQuery();
+        if (query == null || query.isBlank())
+            throw new IllegalArgumentException("URI has no query parameters.");
+
+        String secretParam   = null;
+        String algorithmParam = null;
+        int    digitsParam    = DEFAULT_DIGITS;
+        int    periodParam    = DEFAULT_TIME_STEP;
+
+        for (String part : query.split("&")) {
+            String[] kv = part.split("=", 2);
+            if (kv.length != 2) continue;
+            String key   = URLDecoder.decode(kv[0], StandardCharsets.UTF_8).toLowerCase();
+            String value = URLDecoder.decode(kv[1], StandardCharsets.UTF_8);
+
+            switch (key) {
+                case "secret"    -> secretParam    = value;
+                case "algorithm" -> algorithmParam = value.toUpperCase();
+                case "digits"    -> digitsParam    = Integer.parseInt(value);
+                case "period"    -> periodParam    = Integer.parseInt(value);
+                default          -> { /* ignore unknown params */ }
+            }
+        }
+
+        if (secretParam == null || secretParam.isBlank())
+            throw new IllegalArgumentException("URI is missing required 'secret' parameter.");
+
+        Secret secret = Secret.fromBase32(secretParam);
+
+        HashAlgorithm algorithm = DEFAULT_ALGORITHM;
+        if (algorithmParam != null) {
+            algorithm = switch (algorithmParam) {
+                case "SHA256" -> HashAlgorithm.SHA256;
+                case "SHA512" -> HashAlgorithm.SHA512;
+                default       -> HashAlgorithm.SHA1;
+            };
+        }
+
+        return new TotpGenerator(secret, periodParam, digitsParam, algorithm);
     }
 
 }
