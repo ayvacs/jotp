@@ -148,7 +148,7 @@ public class TotpGenerator
             int binary = ((hash[offset]     & 0x7F) << 24)
                        | ((hash[offset + 1] & 0xFF) << 16)
                        | ((hash[offset + 2] & 0xFF) << 8)
-                       | (hash[offset + 3]  & 0xFF);
+                       |  (hash[offset + 3] & 0xFF);
 
             // reduce to X digits and pad
             int otp = (int)(binary % Math.pow(10, digits));
@@ -269,8 +269,8 @@ public class TotpGenerator
             throw new IllegalArgumentException("Label must not be null or blank.");
 
         String encodedLabel = URLEncoder
-                .encode(label, StandardCharsets.UTF_8)
-                .replace("+", "%20");
+            .encode(label, StandardCharsets.UTF_8)
+            .replace("+", "%20");
 
         StringBuilder sb = new StringBuilder("otpauth://totp/");
         sb.append(encodedLabel);
@@ -281,10 +281,11 @@ public class TotpGenerator
 
         if (issuer != null && !issuer.isBlank())
         {
-            sb.append("&issuer=")
-                .append(URLEncoder
+            String encoded = URLEncoder
                 .encode(issuer, StandardCharsets.UTF_8)
-                    .replace("+", "%20"));
+                .replace("+", "%20");
+
+            sb.append("&issuer=").append(encoded);
         }
 
         return sb.toString();
@@ -307,9 +308,12 @@ public class TotpGenerator
             throw new IllegalArgumentException("URI must not be null.");
 
         URI parsed;
-        try {
+        try
+        {
             parsed = URI.create(uri.trim());
-        } catch (IllegalArgumentException e) {
+        }
+        catch (IllegalArgumentException e)
+        {
             throw new IllegalArgumentException("Malformed URI: " + e.getMessage(), e);
         }
 
