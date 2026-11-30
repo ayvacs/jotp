@@ -42,296 +42,346 @@
 <span class="source-line-no">029</span><span id="line-29"> * boolean ok = gen.validate(code, Instant.now(), 1);</span>
 <span class="source-line-no">030</span><span id="line-30"> * }&lt;/pre&gt;</span>
 <span class="source-line-no">031</span><span id="line-31"> */</span>
-<span class="source-line-no">032</span><span id="line-32">public class TotpGenerator {</span>
-<span class="source-line-no">033</span><span id="line-33"></span>
-<span class="source-line-no">034</span><span id="line-34">    private static final int DEFAULT_TIME_STEP = 30;</span>
-<span class="source-line-no">035</span><span id="line-35">    private static final int DEFAULT_DIGITS = 6;</span>
-<span class="source-line-no">036</span><span id="line-36">    private static final HashAlgorithm DEFAULT_ALGORITHM = HashAlgorithm.SHA1;</span>
-<span class="source-line-no">037</span><span id="line-37">    private static final Gson GSON = new GsonBuilder()</span>
-<span class="source-line-no">038</span><span id="line-38">            .setFormattingStyle(FormattingStyle.COMPACT)</span>
-<span class="source-line-no">039</span><span id="line-39">            .create();</span>
-<span class="source-line-no">040</span><span id="line-40"></span>
-<span class="source-line-no">041</span><span id="line-41">    private final Secret secret;</span>
-<span class="source-line-no">042</span><span id="line-42">    private final int timeStep;</span>
-<span class="source-line-no">043</span><span id="line-43">    private final int digits;</span>
-<span class="source-line-no">044</span><span id="line-44">    private final HashAlgorithm algorithm;</span>
-<span class="source-line-no">045</span><span id="line-45"></span>
-<span class="source-line-no">046</span><span id="line-46"></span>
-<span class="source-line-no">047</span><span id="line-47"></span>
-<span class="source-line-no">048</span><span id="line-48">    /**</span>
-<span class="source-line-no">049</span><span id="line-49">     * Creates a {@code TotpGenerator} with the default parameters:</span>
-<span class="source-line-no">050</span><span id="line-50">     * 30-second time step, 6 digits, and SHA-1 - the standard configuration</span>
-<span class="source-line-no">051</span><span id="line-51">     * used by Google Authenticator and most other authenticator apps.</span>
-<span class="source-line-no">052</span><span id="line-52">     *</span>
-<span class="source-line-no">053</span><span id="line-53">     * @param secret the shared secret; must not be {@code null}</span>
-<span class="source-line-no">054</span><span id="line-54">     * @throws IllegalArgumentException if {@code secret} is {@code null}</span>
-<span class="source-line-no">055</span><span id="line-55">     */</span>
-<span class="source-line-no">056</span><span id="line-56">    public TotpGenerator(Secret secret) {</span>
-<span class="source-line-no">057</span><span id="line-57">        this(secret, DEFAULT_TIME_STEP,</span>
-<span class="source-line-no">058</span><span id="line-58">                DEFAULT_DIGITS, DEFAULT_ALGORITHM);</span>
-<span class="source-line-no">059</span><span id="line-59">    }</span>
-<span class="source-line-no">060</span><span id="line-60"></span>
-<span class="source-line-no">061</span><span id="line-61"></span>
-<span class="source-line-no">062</span><span id="line-62">    /**</span>
-<span class="source-line-no">063</span><span id="line-63">     * Creates a fully configured {@code TotpGenerator}.</span>
-<span class="source-line-no">064</span><span id="line-64">     *</span>
-<span class="source-line-no">065</span><span id="line-65">     * @param secret    the shared secret; must not be {@code null}</span>
-<span class="source-line-no">066</span><span id="line-66">     * @param timeStep  validity window of each code in seconds; must be &amp;gt; 0</span>
-<span class="source-line-no">067</span><span id="line-67">     * @param digits    number of digits in each OTP code; must be 6, 7, or 8</span>
-<span class="source-line-no">068</span><span id="line-68">     * @param algorithm HMAC hash algorithm to use; must not be {@code null}</span>
-<span class="source-line-no">069</span><span id="line-69">     * @throws IllegalArgumentException if any parameter fails its validation</span>
-<span class="source-line-no">070</span><span id="line-70">     */</span>
-<span class="source-line-no">071</span><span id="line-71">    public TotpGenerator(Secret secret,</span>
-<span class="source-line-no">072</span><span id="line-72">                         int timeStep,</span>
-<span class="source-line-no">073</span><span id="line-73">                         int digits,</span>
-<span class="source-line-no">074</span><span id="line-74">                         HashAlgorithm algorithm)</span>
-<span class="source-line-no">075</span><span id="line-75">            throws IllegalArgumentException {</span>
-<span class="source-line-no">076</span><span id="line-76"></span>
-<span class="source-line-no">077</span><span id="line-77">        if (secret == null)</span>
-<span class="source-line-no">078</span><span id="line-78">            throw new IllegalArgumentException("Invalid secret.");</span>
-<span class="source-line-no">079</span><span id="line-79"></span>
-<span class="source-line-no">080</span><span id="line-80">        if (timeStep &lt;= 0)</span>
-<span class="source-line-no">081</span><span id="line-81">            throw new IllegalArgumentException("Invalid time step");</span>
-<span class="source-line-no">082</span><span id="line-82"></span>
-<span class="source-line-no">083</span><span id="line-83">        if (digits &lt; 6 || digits &gt; 8)</span>
-<span class="source-line-no">084</span><span id="line-84">            throw new IllegalArgumentException("Digits must be 6-8");</span>
-<span class="source-line-no">085</span><span id="line-85"></span>
-<span class="source-line-no">086</span><span id="line-86">        if (algorithm == null)</span>
-<span class="source-line-no">087</span><span id="line-87">            throw new IllegalArgumentException("Invalid algorithm");</span>
-<span class="source-line-no">088</span><span id="line-88"></span>
-<span class="source-line-no">089</span><span id="line-89">        this.secret = secret;</span>
-<span class="source-line-no">090</span><span id="line-90">        this.timeStep = timeStep;</span>
-<span class="source-line-no">091</span><span id="line-91">        this.digits = digits;</span>
-<span class="source-line-no">092</span><span id="line-92">        this.algorithm = algorithm;</span>
+<span class="source-line-no">032</span><span id="line-32">public class TotpGenerator</span>
+<span class="source-line-no">033</span><span id="line-33">{</span>
+<span class="source-line-no">034</span><span id="line-34"></span>
+<span class="source-line-no">035</span><span id="line-35">    // STATIC CONSTANTS</span>
+<span class="source-line-no">036</span><span id="line-36">    private static final int DEFAULT_TIME_STEP = 30;</span>
+<span class="source-line-no">037</span><span id="line-37">    private static final int DEFAULT_DIGITS = 6;</span>
+<span class="source-line-no">038</span><span id="line-38">    private static final HashAlgorithm DEFAULT_ALGORITHM = HashAlgorithm.SHA1;</span>
+<span class="source-line-no">039</span><span id="line-39">    private static final Gson GSON = new GsonBuilder()</span>
+<span class="source-line-no">040</span><span id="line-40">            .setFormattingStyle(FormattingStyle.COMPACT)</span>
+<span class="source-line-no">041</span><span id="line-41">            .create();</span>
+<span class="source-line-no">042</span><span id="line-42"></span>
+<span class="source-line-no">043</span><span id="line-43">    // INSTANCE CONSTANTS</span>
+<span class="source-line-no">044</span><span id="line-44">    private final Secret secret;</span>
+<span class="source-line-no">045</span><span id="line-45">    private final int timeStep;</span>
+<span class="source-line-no">046</span><span id="line-46">    private final int digits;</span>
+<span class="source-line-no">047</span><span id="line-47">    private final HashAlgorithm algorithm;</span>
+<span class="source-line-no">048</span><span id="line-48"></span>
+<span class="source-line-no">049</span><span id="line-49"></span>
+<span class="source-line-no">050</span><span id="line-50"></span>
+<span class="source-line-no">051</span><span id="line-51">    /**</span>
+<span class="source-line-no">052</span><span id="line-52">     * Creates a {@code TotpGenerator} with the default parameters:</span>
+<span class="source-line-no">053</span><span id="line-53">     * 30-second time step, 6 digits, and SHA-1 - the standard configuration</span>
+<span class="source-line-no">054</span><span id="line-54">     * used by Google Authenticator and most other authenticator apps.</span>
+<span class="source-line-no">055</span><span id="line-55">     *</span>
+<span class="source-line-no">056</span><span id="line-56">     * @param secret the shared secret; must not be {@code null}</span>
+<span class="source-line-no">057</span><span id="line-57">     * @throws IllegalArgumentException if {@code secret} is {@code null}</span>
+<span class="source-line-no">058</span><span id="line-58">     */</span>
+<span class="source-line-no">059</span><span id="line-59">    public TotpGenerator(Secret secret)</span>
+<span class="source-line-no">060</span><span id="line-60">    {</span>
+<span class="source-line-no">061</span><span id="line-61">        this(secret, DEFAULT_TIME_STEP,</span>
+<span class="source-line-no">062</span><span id="line-62">                     DEFAULT_DIGITS,</span>
+<span class="source-line-no">063</span><span id="line-63">                     DEFAULT_ALGORITHM);</span>
+<span class="source-line-no">064</span><span id="line-64">    }</span>
+<span class="source-line-no">065</span><span id="line-65"></span>
+<span class="source-line-no">066</span><span id="line-66"></span>
+<span class="source-line-no">067</span><span id="line-67">    /**</span>
+<span class="source-line-no">068</span><span id="line-68">     * Creates a fully configured {@code TotpGenerator}.</span>
+<span class="source-line-no">069</span><span id="line-69">     *</span>
+<span class="source-line-no">070</span><span id="line-70">     * @param secret    the shared secret; must not be {@code null}</span>
+<span class="source-line-no">071</span><span id="line-71">     * @param timeStep  validity window of each code in seconds; must be &amp;gt; 0</span>
+<span class="source-line-no">072</span><span id="line-72">     * @param digits    number of digits in each OTP code; must be 6, 7, or 8</span>
+<span class="source-line-no">073</span><span id="line-73">     * @param algorithm HMAC hash algorithm to use; must not be {@code null}</span>
+<span class="source-line-no">074</span><span id="line-74">     * @throws IllegalArgumentException if any parameter fails its validation</span>
+<span class="source-line-no">075</span><span id="line-75">     */</span>
+<span class="source-line-no">076</span><span id="line-76">    public TotpGenerator(Secret secret,</span>
+<span class="source-line-no">077</span><span id="line-77">                         int timeStep,</span>
+<span class="source-line-no">078</span><span id="line-78">                         int digits,</span>
+<span class="source-line-no">079</span><span id="line-79">                         HashAlgorithm algorithm)</span>
+<span class="source-line-no">080</span><span id="line-80">            throws IllegalArgumentException</span>
+<span class="source-line-no">081</span><span id="line-81">    {</span>
+<span class="source-line-no">082</span><span id="line-82">        if (secret == null)</span>
+<span class="source-line-no">083</span><span id="line-83">            throw new IllegalArgumentException("Invalid secret.");</span>
+<span class="source-line-no">084</span><span id="line-84"></span>
+<span class="source-line-no">085</span><span id="line-85">        if (timeStep &lt;= 0)</span>
+<span class="source-line-no">086</span><span id="line-86">            throw new IllegalArgumentException("Invalid time step");</span>
+<span class="source-line-no">087</span><span id="line-87"></span>
+<span class="source-line-no">088</span><span id="line-88">        if (digits &lt; 6 || digits &gt; 8)</span>
+<span class="source-line-no">089</span><span id="line-89">            throw new IllegalArgumentException("Digits must be 6-8");</span>
+<span class="source-line-no">090</span><span id="line-90"></span>
+<span class="source-line-no">091</span><span id="line-91">        if (algorithm == null)</span>
+<span class="source-line-no">092</span><span id="line-92">            throw new IllegalArgumentException("Invalid algorithm");</span>
 <span class="source-line-no">093</span><span id="line-93"></span>
-<span class="source-line-no">094</span><span id="line-94">    }</span>
-<span class="source-line-no">095</span><span id="line-95"></span>
-<span class="source-line-no">096</span><span id="line-96"></span>
-<span class="source-line-no">097</span><span id="line-97">    /**</span>
-<span class="source-line-no">098</span><span id="line-98">     * Generates a TOTP code for the given point in time.</span>
-<span class="source-line-no">099</span><span id="line-99">     *</span>
-<span class="source-line-no">100</span><span id="line-100">     * &lt;p&gt;The counter value is derived by dividing the Unix epoch-second of</span>
-<span class="source-line-no">101</span><span id="line-101">     * {@code instant} by the configured time step (default 30 s), matching</span>
-<span class="source-line-no">102</span><span id="line-102">     * the RFC 6238 T-step algorithm.</span>
+<span class="source-line-no">094</span><span id="line-94">        this.secret = secret;</span>
+<span class="source-line-no">095</span><span id="line-95">        this.timeStep = timeStep;</span>
+<span class="source-line-no">096</span><span id="line-96">        this.digits = digits;</span>
+<span class="source-line-no">097</span><span id="line-97">        this.algorithm = algorithm;</span>
+<span class="source-line-no">098</span><span id="line-98">    }</span>
+<span class="source-line-no">099</span><span id="line-99"></span>
+<span class="source-line-no">100</span><span id="line-100"></span>
+<span class="source-line-no">101</span><span id="line-101">    /**</span>
+<span class="source-line-no">102</span><span id="line-102">     * Generates a TOTP code for the given point in time.</span>
 <span class="source-line-no">103</span><span id="line-103">     *</span>
-<span class="source-line-no">104</span><span id="line-104">     * @param instant the point in time for which to generate the code</span>
-<span class="source-line-no">105</span><span id="line-105">     * @return zero-padded OTP string of length equal to the configured digit count</span>
-<span class="source-line-no">106</span><span id="line-106">     * @throws IllegalStateException if the underlying HMAC operation fails</span>
-<span class="source-line-no">107</span><span id="line-107">     */</span>
-<span class="source-line-no">108</span><span id="line-108">    public String generate(Instant instant)</span>
-<span class="source-line-no">109</span><span id="line-109">            throws IllegalStateException {</span>
-<span class="source-line-no">110</span><span id="line-110"></span>
-<span class="source-line-no">111</span><span id="line-111">        long unixTimeSeconds = instant.getEpochSecond();</span>
-<span class="source-line-no">112</span><span id="line-112">        long counter = unixTimeSeconds / timeStep;</span>
-<span class="source-line-no">113</span><span id="line-113"></span>
-<span class="source-line-no">114</span><span id="line-114">        try {</span>
-<span class="source-line-no">115</span><span id="line-115">            byte[] counterBytes = ByteBuffer.allocate(8)</span>
-<span class="source-line-no">116</span><span id="line-116">                    .putLong(counter)</span>
-<span class="source-line-no">117</span><span id="line-117">                    .array();</span>
-<span class="source-line-no">118</span><span id="line-118"></span>
-<span class="source-line-no">119</span><span id="line-119">            Mac mac = Mac.getInstance(algorithm.icaName);</span>
-<span class="source-line-no">120</span><span id="line-120">            mac.init(new SecretKeySpec(secret.getSecret(), algorithm.icaName));</span>
+<span class="source-line-no">104</span><span id="line-104">     * &lt;p&gt;The counter value is derived by dividing the Unix epoch-second of</span>
+<span class="source-line-no">105</span><span id="line-105">     * {@code instant} by the configured time step (default 30 s), matching</span>
+<span class="source-line-no">106</span><span id="line-106">     * the RFC 6238 T-step algorithm.</span>
+<span class="source-line-no">107</span><span id="line-107">     *</span>
+<span class="source-line-no">108</span><span id="line-108">     * @param instant the point in time for which to generate the code</span>
+<span class="source-line-no">109</span><span id="line-109">     * @return zero-padded OTP string of length equal to the configured digit count</span>
+<span class="source-line-no">110</span><span id="line-110">     * @throws IllegalStateException if the underlying HMAC operation fails</span>
+<span class="source-line-no">111</span><span id="line-111">     */</span>
+<span class="source-line-no">112</span><span id="line-112">    public String generate(Instant instant)</span>
+<span class="source-line-no">113</span><span id="line-113">            throws IllegalStateException</span>
+<span class="source-line-no">114</span><span id="line-114">    {</span>
+<span class="source-line-no">115</span><span id="line-115">        long unixTimeSeconds = instant.getEpochSecond();</span>
+<span class="source-line-no">116</span><span id="line-116"></span>
+<span class="source-line-no">117</span><span id="line-117">        // turn time into a counter;</span>
+<span class="source-line-no">118</span><span id="line-118">        // every second within the same X-second window</span>
+<span class="source-line-no">119</span><span id="line-119">        // yields the same counter.</span>
+<span class="source-line-no">120</span><span id="line-120">        long counter = unixTimeSeconds / timeStep;</span>
 <span class="source-line-no">121</span><span id="line-121"></span>
-<span class="source-line-no">122</span><span id="line-122">            byte[] hash = mac.doFinal(counterBytes);</span>
-<span class="source-line-no">123</span><span id="line-123">            int offset = hash[hash.length-1] &amp; 0x0F;</span>
-<span class="source-line-no">124</span><span id="line-124"></span>
-<span class="source-line-no">125</span><span id="line-125">            int binary = ((hash[offset] &amp; 0x7F) &lt;&lt; 24)</span>
-<span class="source-line-no">126</span><span id="line-126">                            | ((hash[offset + 1] &amp; 0xFF) &lt;&lt; 16)</span>
-<span class="source-line-no">127</span><span id="line-127">                            | ((hash[offset + 2] &amp; 0xFF) &lt;&lt; 8)</span>
-<span class="source-line-no">128</span><span id="line-128">                            | (hash[offset + 3] &amp; 0xFF);</span>
-<span class="source-line-no">129</span><span id="line-129"></span>
-<span class="source-line-no">130</span><span id="line-130">            int otp = (int) (binary % Math.pow(10, digits));</span>
-<span class="source-line-no">131</span><span id="line-131">            return String.format("%0" + digits + "d", otp);</span>
-<span class="source-line-no">132</span><span id="line-132">        } catch (Exception e) {</span>
-<span class="source-line-no">133</span><span id="line-133">            throw new IllegalStateException("TOTP generation failed", e);</span>
-<span class="source-line-no">134</span><span id="line-134">        }</span>
-<span class="source-line-no">135</span><span id="line-135">    }</span>
+<span class="source-line-no">122</span><span id="line-122">        try</span>
+<span class="source-line-no">123</span><span id="line-123">        {</span>
+<span class="source-line-no">124</span><span id="line-124">            // encode the counter as 8 bytes (big-endian)</span>
+<span class="source-line-no">125</span><span id="line-125">            byte[] counterBytes = ByteBuffer.allocate(8)</span>
+<span class="source-line-no">126</span><span id="line-126">                    .putLong(counter)</span>
+<span class="source-line-no">127</span><span id="line-127">                    .array();</span>
+<span class="source-line-no">128</span><span id="line-128"></span>
+<span class="source-line-no">129</span><span id="line-129">            // HMAC the counter with the shared secret</span>
+<span class="source-line-no">130</span><span id="line-130">            Mac mac = Mac.getInstance(algorithm.icaName);</span>
+<span class="source-line-no">131</span><span id="line-131">            mac.init(</span>
+<span class="source-line-no">132</span><span id="line-132">                new SecretKeySpec(</span>
+<span class="source-line-no">133</span><span id="line-133">                    secret.getSecret(),</span>
+<span class="source-line-no">134</span><span id="line-134">                    algorithm.icaName));</span>
+<span class="source-line-no">135</span><span id="line-135">            byte[] hash = mac.doFinal(counterBytes);</span>
 <span class="source-line-no">136</span><span id="line-136"></span>
-<span class="source-line-no">137</span><span id="line-137"></span>
-<span class="source-line-no">138</span><span id="line-138">    /**</span>
-<span class="source-line-no">139</span><span id="line-139">     * Generates a TOTP code for the current wall-clock time.</span>
-<span class="source-line-no">140</span><span id="line-140">     *</span>
-<span class="source-line-no">141</span><span id="line-141">     * &lt;p&gt;Equivalent to {@code generate(Instant.now())}.</span>
-<span class="source-line-no">142</span><span id="line-142">     *</span>
-<span class="source-line-no">143</span><span id="line-143">     * @return zero-padded OTP string of length equal to the configured digit count</span>
-<span class="source-line-no">144</span><span id="line-144">     * @throws IllegalStateException if the underlying HMAC operation fails</span>
-<span class="source-line-no">145</span><span id="line-145">     */</span>
-<span class="source-line-no">146</span><span id="line-146">    public String generate()</span>
-<span class="source-line-no">147</span><span id="line-147">            throws IllegalStateException {</span>
-<span class="source-line-no">148</span><span id="line-148">        return generate(Instant.now());</span>
-<span class="source-line-no">149</span><span id="line-149">    }</span>
-<span class="source-line-no">150</span><span id="line-150"></span>
-<span class="source-line-no">151</span><span id="line-151"></span>
-<span class="source-line-no">152</span><span id="line-152">    /**</span>
-<span class="source-line-no">153</span><span id="line-153">     * Validates a TOTP code against a reference instant, allowing for clock skew</span>
-<span class="source-line-no">154</span><span id="line-154">     * between the client and server.</span>
-<span class="source-line-no">155</span><span id="line-155">     *</span>
-<span class="source-line-no">156</span><span id="line-156">     * &lt;p&gt;The check is performed over the range</span>
-<span class="source-line-no">157</span><span id="line-157">     * {@code [instant − allowedWindow × timeStep, instant + allowedWindow × timeStep]},</span>
-<span class="source-line-no">158</span><span id="line-158">     * one time-step per iteration.  An {@code allowedWindow} of {@code 1} is</span>
-<span class="source-line-no">159</span><span id="line-159">     * typically sufficient to handle minor clock drift.</span>
-<span class="source-line-no">160</span><span id="line-160">     *</span>
-<span class="source-line-no">161</span><span id="line-161">     * @param otp           the OTP string to validate</span>
-<span class="source-line-no">162</span><span id="line-162">     * @param instant       the reference point in time (normally {@code Instant.now()})</span>
-<span class="source-line-no">163</span><span id="line-163">     * @param allowedWindow number of time steps to check on either side of</span>
-<span class="source-line-no">164</span><span id="line-164">     *                      {@code instant}; use {@code 0} for strict validation</span>
-<span class="source-line-no">165</span><span id="line-165">     * @return {@code true} if the code matches any allowed time step,</span>
-<span class="source-line-no">166</span><span id="line-166">     *         {@code false} otherwise (including if {@code otp} is {@code null},</span>
-<span class="source-line-no">167</span><span id="line-167">     *         not the right digit length, or {@code allowedWindow} is negative)</span>
-<span class="source-line-no">168</span><span id="line-168">     */</span>
-<span class="source-line-no">169</span><span id="line-169">    public boolean validate(String otp,</span>
-<span class="source-line-no">170</span><span id="line-170">                            Instant instant,</span>
-<span class="source-line-no">171</span><span id="line-171">                            int allowedWindow) {</span>
-<span class="source-line-no">172</span><span id="line-172">        if (otp == null || !otp.matches("\\d{"+digits+"}"))</span>
-<span class="source-line-no">173</span><span id="line-173">            return false;</span>
-<span class="source-line-no">174</span><span id="line-174"></span>
-<span class="source-line-no">175</span><span id="line-175">        if (allowedWindow &lt; 0)</span>
-<span class="source-line-no">176</span><span id="line-176">            return false;</span>
+<span class="source-line-no">137</span><span id="line-137">            // dynamic truncation;</span>
+<span class="source-line-no">138</span><span id="line-138">            // turn a 20-byte hash into a X-digit number</span>
+<span class="source-line-no">139</span><span id="line-139">            // choose where to start; lowest 4 bits of the byte</span>
+<span class="source-line-no">140</span><span id="line-140">            // gives us a number from 0-15 incl.</span>
+<span class="source-line-no">141</span><span id="line-141">            int offset = hash[hash.length-1] &amp; 0x0F;</span>
+<span class="source-line-no">142</span><span id="line-142"></span>
+<span class="source-line-no">143</span><span id="line-143">            // read 4 bytes &amp; merge into one int</span>
+<span class="source-line-no">144</span><span id="line-144">            // byte at offset   0: shifted left 24 bits: occupies the top 8 bits</span>
+<span class="source-line-no">145</span><span id="line-145">            // byte at offset + 1: shifted left 16 bits: next 8 bits</span>
+<span class="source-line-no">146</span><span id="line-146">            // byte at offset + 2: shifted left  8 bits: next 8 bits</span>
+<span class="source-line-no">147</span><span id="line-147">            // byte at offset + 3: no shift            : bottom 8 bits</span>
+<span class="source-line-no">148</span><span id="line-148">            int binary = ((hash[offset]     &amp; 0x7F) &lt;&lt; 24)</span>
+<span class="source-line-no">149</span><span id="line-149">                       | ((hash[offset + 1] &amp; 0xFF) &lt;&lt; 16)</span>
+<span class="source-line-no">150</span><span id="line-150">                       | ((hash[offset + 2] &amp; 0xFF) &lt;&lt; 8)</span>
+<span class="source-line-no">151</span><span id="line-151">                       | (hash[offset + 3]  &amp; 0xFF);</span>
+<span class="source-line-no">152</span><span id="line-152"></span>
+<span class="source-line-no">153</span><span id="line-153">            // reduce to X digits and pad</span>
+<span class="source-line-no">154</span><span id="line-154">            int otp = (int)(binary % Math.pow(10, digits));</span>
+<span class="source-line-no">155</span><span id="line-155">            return String.format("%0" + digits + "d", otp);</span>
+<span class="source-line-no">156</span><span id="line-156">        }</span>
+<span class="source-line-no">157</span><span id="line-157">        catch (Exception e)</span>
+<span class="source-line-no">158</span><span id="line-158">        {</span>
+<span class="source-line-no">159</span><span id="line-159">            throw new IllegalStateException("TOTP generation failed", e);</span>
+<span class="source-line-no">160</span><span id="line-160">        }</span>
+<span class="source-line-no">161</span><span id="line-161">    }</span>
+<span class="source-line-no">162</span><span id="line-162"></span>
+<span class="source-line-no">163</span><span id="line-163"></span>
+<span class="source-line-no">164</span><span id="line-164">    /**</span>
+<span class="source-line-no">165</span><span id="line-165">     * Generates a TOTP code for the current wall-clock time.</span>
+<span class="source-line-no">166</span><span id="line-166">     *</span>
+<span class="source-line-no">167</span><span id="line-167">     * &lt;p&gt;Equivalent to {@code generate(Instant.now())}.</span>
+<span class="source-line-no">168</span><span id="line-168">     *</span>
+<span class="source-line-no">169</span><span id="line-169">     * @return zero-padded OTP string of length equal to the configured digit count</span>
+<span class="source-line-no">170</span><span id="line-170">     * @throws IllegalStateException if the underlying HMAC operation fails</span>
+<span class="source-line-no">171</span><span id="line-171">     */</span>
+<span class="source-line-no">172</span><span id="line-172">    public String generate()</span>
+<span class="source-line-no">173</span><span id="line-173">            throws IllegalStateException</span>
+<span class="source-line-no">174</span><span id="line-174">    {</span>
+<span class="source-line-no">175</span><span id="line-175">        return generate(Instant.now());</span>
+<span class="source-line-no">176</span><span id="line-176">    }</span>
 <span class="source-line-no">177</span><span id="line-177"></span>
-<span class="source-line-no">178</span><span id="line-178">        for (int i = -allowedWindow; i &lt;= allowedWindow; i++) {</span>
-<span class="source-line-no">179</span><span id="line-179">            long adjustedTime = instant.getEpochSecond() + (long)i*timeStep;</span>
-<span class="source-line-no">180</span><span id="line-180">            if (adjustedTime &lt; 0) continue;</span>
-<span class="source-line-no">181</span><span id="line-181">            Instant adjustedInstant = Instant.ofEpochSecond(adjustedTime);</span>
-<span class="source-line-no">182</span><span id="line-182"></span>
-<span class="source-line-no">183</span><span id="line-183">            if (generate(adjustedInstant).equals(otp))</span>
-<span class="source-line-no">184</span><span id="line-184">                return true;</span>
-<span class="source-line-no">185</span><span id="line-185">        }</span>
-<span class="source-line-no">186</span><span id="line-186"></span>
-<span class="source-line-no">187</span><span id="line-187">        return false;</span>
-<span class="source-line-no">188</span><span id="line-188">    }</span>
-<span class="source-line-no">189</span><span id="line-189"></span>
-<span class="source-line-no">190</span><span id="line-190">    /**</span>
-<span class="source-line-no">191</span><span id="line-191">     * Serialises this generator to a compact JSON string using Gson.</span>
-<span class="source-line-no">192</span><span id="line-192">     *</span>
-<span class="source-line-no">193</span><span id="line-193">     * &lt;p&gt;The resulting string can be stored and later restored via</span>
-<span class="source-line-no">194</span><span id="line-194">     * {@link #fromJson(String)}.</span>
-<span class="source-line-no">195</span><span id="line-195">     *</span>
-<span class="source-line-no">196</span><span id="line-196">     * @return a compact JSON representation of this generator</span>
-<span class="source-line-no">197</span><span id="line-197">     */</span>
-<span class="source-line-no">198</span><span id="line-198">    public String toJson() {</span>
-<span class="source-line-no">199</span><span id="line-199">        return GSON.toJson(this);</span>
-<span class="source-line-no">200</span><span id="line-200">    }</span>
-<span class="source-line-no">201</span><span id="line-201"></span>
-<span class="source-line-no">202</span><span id="line-202">    /**</span>
-<span class="source-line-no">203</span><span id="line-203">     * Deserialises a {@code TotpGenerator} from a JSON string previously</span>
-<span class="source-line-no">204</span><span id="line-204">     * produced by {@link #toJson()}.</span>
-<span class="source-line-no">205</span><span id="line-205">     *</span>
-<span class="source-line-no">206</span><span id="line-206">     * @param json the JSON string to parse</span>
-<span class="source-line-no">207</span><span id="line-207">     * @return the reconstructed {@link TotpGenerator}</span>
-<span class="source-line-no">208</span><span id="line-208">     */</span>
-<span class="source-line-no">209</span><span id="line-209">    public static TotpGenerator fromJson(String json) {</span>
-<span class="source-line-no">210</span><span id="line-210">        return GSON.fromJson(json, TotpGenerator.class);</span>
-<span class="source-line-no">211</span><span id="line-211">    }</span>
-<span class="source-line-no">212</span><span id="line-212"></span>
-<span class="source-line-no">213</span><span id="line-213"></span>
-<span class="source-line-no">214</span><span id="line-214">    /**</span>
-<span class="source-line-no">215</span><span id="line-215">     * Generates a standard {@code otpauth://totp/} URI for this generator.</span>
-<span class="source-line-no">216</span><span id="line-216">     * The URI encodes all parameters needed to reconstruct the generator and</span>
-<span class="source-line-no">217</span><span id="line-217">     * can be rendered as a QR code for import into authenticator apps.</span>
-<span class="source-line-no">218</span><span id="line-218">     *</span>
-<span class="source-line-no">219</span><span id="line-219">     * &lt;p&gt;Format: {@code otpauth://totp/&lt;label&gt;?secret=&lt;base32&gt;&amp;issuer=&lt;issuer&gt;</span>
-<span class="source-line-no">220</span><span id="line-220">     * &amp;algorithm=&lt;alg&gt;&amp;digits=&lt;digits&gt;&amp;period=&lt;step&gt;}</span>
-<span class="source-line-no">221</span><span id="line-221">     *</span>
-<span class="source-line-no">222</span><span id="line-222">     * @param label  human-readable account name shown in the authenticator app</span>
-<span class="source-line-no">223</span><span id="line-223">     *               (e.g. {@code "user@example.com"})</span>
-<span class="source-line-no">224</span><span id="line-224">     * @param issuer service or organisation name shown in the authenticator app</span>
-<span class="source-line-no">225</span><span id="line-225">     *               (e.g. {@code "MyApp"}); may be {@code null} to omit</span>
-<span class="source-line-no">226</span><span id="line-226">     * @return a valid {@code otpauth://} URI string</span>
-<span class="source-line-no">227</span><span id="line-227">     * @throws IllegalArgumentException if label is null or blank</span>
-<span class="source-line-no">228</span><span id="line-228">     */</span>
-<span class="source-line-no">229</span><span id="line-229">    public String toOtpAuthUri(String label, String issuer) {</span>
-<span class="source-line-no">230</span><span id="line-230">        if (label == null || label.isBlank())</span>
-<span class="source-line-no">231</span><span id="line-231">            throw new IllegalArgumentException("Label must not be null or blank.");</span>
-<span class="source-line-no">232</span><span id="line-232"></span>
-<span class="source-line-no">233</span><span id="line-233">        String encodedLabel = URLEncoder.encode(label, StandardCharsets.UTF_8)</span>
-<span class="source-line-no">234</span><span id="line-234">                .replace("+", "%20");</span>
-<span class="source-line-no">235</span><span id="line-235"></span>
-<span class="source-line-no">236</span><span id="line-236">        StringBuilder sb = new StringBuilder("otpauth://totp/");</span>
-<span class="source-line-no">237</span><span id="line-237">        sb.append(encodedLabel);</span>
-<span class="source-line-no">238</span><span id="line-238">        sb.append("?secret=").append(secret.toBase32());</span>
-<span class="source-line-no">239</span><span id="line-239">        sb.append("&amp;algorithm=").append(algorithm.uriName);</span>
-<span class="source-line-no">240</span><span id="line-240">        sb.append("&amp;digits=").append(digits);</span>
-<span class="source-line-no">241</span><span id="line-241">        sb.append("&amp;period=").append(timeStep);</span>
-<span class="source-line-no">242</span><span id="line-242"></span>
-<span class="source-line-no">243</span><span id="line-243">        if (issuer != null &amp;&amp; !issuer.isBlank()) {</span>
-<span class="source-line-no">244</span><span id="line-244">            sb.append("&amp;issuer=")</span>
-<span class="source-line-no">245</span><span id="line-245">              .append(URLEncoder.encode(issuer, StandardCharsets.UTF_8)</span>
-<span class="source-line-no">246</span><span id="line-246">                      .replace("+", "%20"));</span>
-<span class="source-line-no">247</span><span id="line-247">        }</span>
-<span class="source-line-no">248</span><span id="line-248"></span>
-<span class="source-line-no">249</span><span id="line-249">        return sb.toString();</span>
-<span class="source-line-no">250</span><span id="line-250">    }</span>
-<span class="source-line-no">251</span><span id="line-251"></span>
-<span class="source-line-no">252</span><span id="line-252"></span>
-<span class="source-line-no">253</span><span id="line-253">    /**</span>
-<span class="source-line-no">254</span><span id="line-254">     * Parses an {@code otpauth://totp/} URI and returns a configured</span>
-<span class="source-line-no">255</span><span id="line-255">     * {@link TotpGenerator}.  All parameters ({@code algorithm}, {@code digits},</span>
-<span class="source-line-no">256</span><span id="line-256">     * {@code period}) default to RFC/Google-spec values when absent.</span>
-<span class="source-line-no">257</span><span id="line-257">     *</span>
-<span class="source-line-no">258</span><span id="line-258">     * @param uri the {@code otpauth://} URI string to parse</span>
-<span class="source-line-no">259</span><span id="line-259">     * @return a {@link TotpGenerator} configured from the URI</span>
-<span class="source-line-no">260</span><span id="line-260">     * @throws IllegalArgumentException if the URI is malformed, not a TOTP URI,</span>
-<span class="source-line-no">261</span><span id="line-261">     *                                  or the {@code secret} parameter is missing</span>
-<span class="source-line-no">262</span><span id="line-262">     */</span>
-<span class="source-line-no">263</span><span id="line-263">    public static TotpGenerator fromOtpAuthUri(String uri) {</span>
-<span class="source-line-no">264</span><span id="line-264">        if (uri == null)</span>
-<span class="source-line-no">265</span><span id="line-265">            throw new IllegalArgumentException("URI must not be null.");</span>
-<span class="source-line-no">266</span><span id="line-266"></span>
-<span class="source-line-no">267</span><span id="line-267">        URI parsed;</span>
-<span class="source-line-no">268</span><span id="line-268">        try {</span>
-<span class="source-line-no">269</span><span id="line-269">            parsed = URI.create(uri.trim());</span>
-<span class="source-line-no">270</span><span id="line-270">        } catch (IllegalArgumentException e) {</span>
-<span class="source-line-no">271</span><span id="line-271">            throw new IllegalArgumentException("Malformed URI: " + e.getMessage(), e);</span>
-<span class="source-line-no">272</span><span id="line-272">        }</span>
-<span class="source-line-no">273</span><span id="line-273"></span>
-<span class="source-line-no">274</span><span id="line-274">        if (!"otpauth".equalsIgnoreCase(parsed.getScheme()))</span>
-<span class="source-line-no">275</span><span id="line-275">            throw new IllegalArgumentException("URI scheme must be 'otpauth'.");</span>
-<span class="source-line-no">276</span><span id="line-276"></span>
-<span class="source-line-no">277</span><span id="line-277">        if (!"totp".equalsIgnoreCase(parsed.getHost()))</span>
-<span class="source-line-no">278</span><span id="line-278">            throw new IllegalArgumentException("URI host must be 'totp'.");</span>
-<span class="source-line-no">279</span><span id="line-279"></span>
-<span class="source-line-no">280</span><span id="line-280">        String query = parsed.getRawQuery();</span>
-<span class="source-line-no">281</span><span id="line-281">        if (query == null || query.isBlank())</span>
-<span class="source-line-no">282</span><span id="line-282">            throw new IllegalArgumentException("URI has no query parameters.");</span>
-<span class="source-line-no">283</span><span id="line-283"></span>
-<span class="source-line-no">284</span><span id="line-284">        String secretParam   = null;</span>
-<span class="source-line-no">285</span><span id="line-285">        String algorithmParam = null;</span>
-<span class="source-line-no">286</span><span id="line-286">        int    digitsParam    = DEFAULT_DIGITS;</span>
-<span class="source-line-no">287</span><span id="line-287">        int    periodParam    = DEFAULT_TIME_STEP;</span>
-<span class="source-line-no">288</span><span id="line-288"></span>
-<span class="source-line-no">289</span><span id="line-289">        for (String part : query.split("&amp;")) {</span>
-<span class="source-line-no">290</span><span id="line-290">            String[] kv = part.split("=", 2);</span>
-<span class="source-line-no">291</span><span id="line-291">            if (kv.length != 2) continue;</span>
-<span class="source-line-no">292</span><span id="line-292">            String key   = URLDecoder.decode(kv[0], StandardCharsets.UTF_8).toLowerCase();</span>
-<span class="source-line-no">293</span><span id="line-293">            String value = URLDecoder.decode(kv[1], StandardCharsets.UTF_8);</span>
-<span class="source-line-no">294</span><span id="line-294"></span>
-<span class="source-line-no">295</span><span id="line-295">            switch (key) {</span>
-<span class="source-line-no">296</span><span id="line-296">                case "secret"    -&gt; secretParam    = value;</span>
-<span class="source-line-no">297</span><span id="line-297">                case "algorithm" -&gt; algorithmParam = value.toUpperCase();</span>
-<span class="source-line-no">298</span><span id="line-298">                case "digits"    -&gt; digitsParam    = Integer.parseInt(value);</span>
-<span class="source-line-no">299</span><span id="line-299">                case "period"    -&gt; periodParam    = Integer.parseInt(value);</span>
-<span class="source-line-no">300</span><span id="line-300">                default          -&gt; { /* ignore unknown params */ }</span>
-<span class="source-line-no">301</span><span id="line-301">            }</span>
-<span class="source-line-no">302</span><span id="line-302">        }</span>
-<span class="source-line-no">303</span><span id="line-303"></span>
-<span class="source-line-no">304</span><span id="line-304">        if (secretParam == null || secretParam.isBlank())</span>
-<span class="source-line-no">305</span><span id="line-305">            throw new IllegalArgumentException("URI is missing required 'secret' parameter.");</span>
-<span class="source-line-no">306</span><span id="line-306"></span>
-<span class="source-line-no">307</span><span id="line-307">        Secret secret = Secret.fromBase32(secretParam);</span>
+<span class="source-line-no">178</span><span id="line-178"></span>
+<span class="source-line-no">179</span><span id="line-179">    /**</span>
+<span class="source-line-no">180</span><span id="line-180">     * Validates a TOTP code against a reference instant, allowing for clock skew</span>
+<span class="source-line-no">181</span><span id="line-181">     * between the client and server.</span>
+<span class="source-line-no">182</span><span id="line-182">     *</span>
+<span class="source-line-no">183</span><span id="line-183">     * &lt;p&gt;The check is performed over the range</span>
+<span class="source-line-no">184</span><span id="line-184">     * {@code [instant − allowedWindow × timeStep, instant + allowedWindow × timeStep]},</span>
+<span class="source-line-no">185</span><span id="line-185">     * one time-step per iteration.  An {@code allowedWindow} of {@code 1} is</span>
+<span class="source-line-no">186</span><span id="line-186">     * typically sufficient to handle minor clock drift.</span>
+<span class="source-line-no">187</span><span id="line-187">     *</span>
+<span class="source-line-no">188</span><span id="line-188">     * @param otp           the OTP string to validate</span>
+<span class="source-line-no">189</span><span id="line-189">     * @param instant       the reference point in time (normally {@code Instant.now()})</span>
+<span class="source-line-no">190</span><span id="line-190">     * @param allowedWindow number of time steps to check on either side of</span>
+<span class="source-line-no">191</span><span id="line-191">     *                      {@code instant}; use {@code 0} for strict validation</span>
+<span class="source-line-no">192</span><span id="line-192">     * @return {@code true} if the code matches any allowed time step,</span>
+<span class="source-line-no">193</span><span id="line-193">     *         {@code false} otherwise (including if {@code otp} is {@code null},</span>
+<span class="source-line-no">194</span><span id="line-194">     *         not the right digit length, or {@code allowedWindow} is negative)</span>
+<span class="source-line-no">195</span><span id="line-195">     */</span>
+<span class="source-line-no">196</span><span id="line-196">    public boolean validate(String otp,</span>
+<span class="source-line-no">197</span><span id="line-197">                            Instant instant,</span>
+<span class="source-line-no">198</span><span id="line-198">                            int allowedWindow)</span>
+<span class="source-line-no">199</span><span id="line-199">    {</span>
+<span class="source-line-no">200</span><span id="line-200">        if (otp == null</span>
+<span class="source-line-no">201</span><span id="line-201">         || !otp.matches("\\d{"+digits+"}")</span>
+<span class="source-line-no">202</span><span id="line-202">         || allowedWindow &lt; 0)</span>
+<span class="source-line-no">203</span><span id="line-203">            return false;</span>
+<span class="source-line-no">204</span><span id="line-204"></span>
+<span class="source-line-no">205</span><span id="line-205">        // validate current step -&gt; this step -&gt; previous step</span>
+<span class="source-line-no">206</span><span id="line-206">        for (int i = -allowedWindow; i &lt;= allowedWindow; i++)</span>
+<span class="source-line-no">207</span><span id="line-207">        {</span>
+<span class="source-line-no">208</span><span id="line-208">            // shift the reference time by i whole steps</span>
+<span class="source-line-no">209</span><span id="line-209">            long adjustedTime = instant.getEpochSecond()</span>
+<span class="source-line-no">210</span><span id="line-210">                                + (long)(i * timeStep);</span>
+<span class="source-line-no">211</span><span id="line-211">            </span>
+<span class="source-line-no">212</span><span id="line-212">            // times before 1970 would produce a negative counter</span>
+<span class="source-line-no">213</span><span id="line-213">            if (adjustedTime &lt; 0)</span>
+<span class="source-line-no">214</span><span id="line-214">                continue;</span>
+<span class="source-line-no">215</span><span id="line-215"></span>
+<span class="source-line-no">216</span><span id="line-216">            // generate and compare</span>
+<span class="source-line-no">217</span><span id="line-217">            Instant adjustedInstant = Instant.ofEpochSecond(adjustedTime);</span>
+<span class="source-line-no">218</span><span id="line-218">            if (generate(adjustedInstant).equals(otp))</span>
+<span class="source-line-no">219</span><span id="line-219">                return true;</span>
+<span class="source-line-no">220</span><span id="line-220">        }</span>
+<span class="source-line-no">221</span><span id="line-221"></span>
+<span class="source-line-no">222</span><span id="line-222">        return false;</span>
+<span class="source-line-no">223</span><span id="line-223">    }</span>
+<span class="source-line-no">224</span><span id="line-224"></span>
+<span class="source-line-no">225</span><span id="line-225">    /**</span>
+<span class="source-line-no">226</span><span id="line-226">     * Serialises this generator to a compact JSON string using Gson.</span>
+<span class="source-line-no">227</span><span id="line-227">     *</span>
+<span class="source-line-no">228</span><span id="line-228">     * &lt;p&gt;The resulting string can be stored and later restored via</span>
+<span class="source-line-no">229</span><span id="line-229">     * {@link #fromJson(String)}.</span>
+<span class="source-line-no">230</span><span id="line-230">     *</span>
+<span class="source-line-no">231</span><span id="line-231">     * @return a compact JSON representation of this generator</span>
+<span class="source-line-no">232</span><span id="line-232">     */</span>
+<span class="source-line-no">233</span><span id="line-233">    public String toJson()</span>
+<span class="source-line-no">234</span><span id="line-234">    {</span>
+<span class="source-line-no">235</span><span id="line-235">        return GSON.toJson(this);</span>
+<span class="source-line-no">236</span><span id="line-236">    }</span>
+<span class="source-line-no">237</span><span id="line-237"></span>
+<span class="source-line-no">238</span><span id="line-238">    /**</span>
+<span class="source-line-no">239</span><span id="line-239">     * Deserialises a {@code TotpGenerator} from a JSON string previously</span>
+<span class="source-line-no">240</span><span id="line-240">     * produced by {@link #toJson()}.</span>
+<span class="source-line-no">241</span><span id="line-241">     *</span>
+<span class="source-line-no">242</span><span id="line-242">     * @param json the JSON string to parse</span>
+<span class="source-line-no">243</span><span id="line-243">     * @return the reconstructed {@link TotpGenerator}</span>
+<span class="source-line-no">244</span><span id="line-244">     */</span>
+<span class="source-line-no">245</span><span id="line-245">    public static TotpGenerator fromJson(String json)</span>
+<span class="source-line-no">246</span><span id="line-246">    {</span>
+<span class="source-line-no">247</span><span id="line-247">        return GSON.fromJson(json, TotpGenerator.class);</span>
+<span class="source-line-no">248</span><span id="line-248">    }</span>
+<span class="source-line-no">249</span><span id="line-249"></span>
+<span class="source-line-no">250</span><span id="line-250"></span>
+<span class="source-line-no">251</span><span id="line-251">    /**</span>
+<span class="source-line-no">252</span><span id="line-252">     * Generates a standard {@code otpauth://totp/} URI for this generator.</span>
+<span class="source-line-no">253</span><span id="line-253">     * The URI encodes all parameters needed to reconstruct the generator and</span>
+<span class="source-line-no">254</span><span id="line-254">     * can be rendered as a QR code for import into authenticator apps.</span>
+<span class="source-line-no">255</span><span id="line-255">     *</span>
+<span class="source-line-no">256</span><span id="line-256">     * &lt;p&gt;Format: {@code otpauth://totp/&lt;label&gt;?secret=&lt;base32&gt;&amp;issuer=&lt;issuer&gt;</span>
+<span class="source-line-no">257</span><span id="line-257">     * &amp;algorithm=&lt;alg&gt;&amp;digits=&lt;digits&gt;&amp;period=&lt;step&gt;}</span>
+<span class="source-line-no">258</span><span id="line-258">     *</span>
+<span class="source-line-no">259</span><span id="line-259">     * @param label  human-readable account name shown in the authenticator app</span>
+<span class="source-line-no">260</span><span id="line-260">     *               (e.g. {@code "user@example.com"})</span>
+<span class="source-line-no">261</span><span id="line-261">     * @param issuer service or organisation name shown in the authenticator app</span>
+<span class="source-line-no">262</span><span id="line-262">     *               (e.g. {@code "MyApp"}); may be {@code null} to omit</span>
+<span class="source-line-no">263</span><span id="line-263">     * @return a valid {@code otpauth://} URI string</span>
+<span class="source-line-no">264</span><span id="line-264">     * @throws IllegalArgumentException if label is null or blank</span>
+<span class="source-line-no">265</span><span id="line-265">     */</span>
+<span class="source-line-no">266</span><span id="line-266">    public String toOtpAuthUri(String label, String issuer)</span>
+<span class="source-line-no">267</span><span id="line-267">    {</span>
+<span class="source-line-no">268</span><span id="line-268">        if (label == null || label.isBlank())</span>
+<span class="source-line-no">269</span><span id="line-269">            throw new IllegalArgumentException("Label must not be null or blank.");</span>
+<span class="source-line-no">270</span><span id="line-270"></span>
+<span class="source-line-no">271</span><span id="line-271">        String encodedLabel = URLEncoder</span>
+<span class="source-line-no">272</span><span id="line-272">                .encode(label, StandardCharsets.UTF_8)</span>
+<span class="source-line-no">273</span><span id="line-273">                .replace("+", "%20");</span>
+<span class="source-line-no">274</span><span id="line-274"></span>
+<span class="source-line-no">275</span><span id="line-275">        StringBuilder sb = new StringBuilder("otpauth://totp/");</span>
+<span class="source-line-no">276</span><span id="line-276">        sb.append(encodedLabel);</span>
+<span class="source-line-no">277</span><span id="line-277">        sb.append("?secret=").append(secret.toBase32());</span>
+<span class="source-line-no">278</span><span id="line-278">        sb.append("&amp;algorithm=").append(algorithm.uriName);</span>
+<span class="source-line-no">279</span><span id="line-279">        sb.append("&amp;digits=").append(digits);</span>
+<span class="source-line-no">280</span><span id="line-280">        sb.append("&amp;period=").append(timeStep);</span>
+<span class="source-line-no">281</span><span id="line-281"></span>
+<span class="source-line-no">282</span><span id="line-282">        if (issuer != null &amp;&amp; !issuer.isBlank())</span>
+<span class="source-line-no">283</span><span id="line-283">        {</span>
+<span class="source-line-no">284</span><span id="line-284">            sb.append("&amp;issuer=")</span>
+<span class="source-line-no">285</span><span id="line-285">                .append(URLEncoder</span>
+<span class="source-line-no">286</span><span id="line-286">                .encode(issuer, StandardCharsets.UTF_8)</span>
+<span class="source-line-no">287</span><span id="line-287">                    .replace("+", "%20"));</span>
+<span class="source-line-no">288</span><span id="line-288">        }</span>
+<span class="source-line-no">289</span><span id="line-289"></span>
+<span class="source-line-no">290</span><span id="line-290">        return sb.toString();</span>
+<span class="source-line-no">291</span><span id="line-291">    }</span>
+<span class="source-line-no">292</span><span id="line-292"></span>
+<span class="source-line-no">293</span><span id="line-293"></span>
+<span class="source-line-no">294</span><span id="line-294">    /**</span>
+<span class="source-line-no">295</span><span id="line-295">     * Parses an {@code otpauth://totp/} URI and returns a configured</span>
+<span class="source-line-no">296</span><span id="line-296">     * {@link TotpGenerator}.  All parameters ({@code algorithm}, {@code digits},</span>
+<span class="source-line-no">297</span><span id="line-297">     * {@code period}) default to RFC/Google-spec values when absent.</span>
+<span class="source-line-no">298</span><span id="line-298">     *</span>
+<span class="source-line-no">299</span><span id="line-299">     * @param uri the {@code otpauth://} URI string to parse</span>
+<span class="source-line-no">300</span><span id="line-300">     * @return a {@link TotpGenerator} configured from the URI</span>
+<span class="source-line-no">301</span><span id="line-301">     * @throws IllegalArgumentException if the URI is malformed, not a TOTP URI,</span>
+<span class="source-line-no">302</span><span id="line-302">     *                                  or the {@code secret} parameter is missing</span>
+<span class="source-line-no">303</span><span id="line-303">     */</span>
+<span class="source-line-no">304</span><span id="line-304">    public static TotpGenerator fromOtpAuthUri(String uri)</span>
+<span class="source-line-no">305</span><span id="line-305">    {</span>
+<span class="source-line-no">306</span><span id="line-306">        if (uri == null)</span>
+<span class="source-line-no">307</span><span id="line-307">            throw new IllegalArgumentException("URI must not be null.");</span>
 <span class="source-line-no">308</span><span id="line-308"></span>
-<span class="source-line-no">309</span><span id="line-309">        HashAlgorithm algorithm = DEFAULT_ALGORITHM;</span>
-<span class="source-line-no">310</span><span id="line-310">        if (algorithmParam != null) {</span>
-<span class="source-line-no">311</span><span id="line-311">            algorithm = switch (algorithmParam) {</span>
-<span class="source-line-no">312</span><span id="line-312">                case "SHA256" -&gt; HashAlgorithm.SHA256;</span>
-<span class="source-line-no">313</span><span id="line-313">                case "SHA512" -&gt; HashAlgorithm.SHA512;</span>
-<span class="source-line-no">314</span><span id="line-314">                default       -&gt; HashAlgorithm.SHA1;</span>
-<span class="source-line-no">315</span><span id="line-315">            };</span>
-<span class="source-line-no">316</span><span id="line-316">        }</span>
-<span class="source-line-no">317</span><span id="line-317"></span>
-<span class="source-line-no">318</span><span id="line-318">        return new TotpGenerator(secret, periodParam, digitsParam, algorithm);</span>
-<span class="source-line-no">319</span><span id="line-319">    }</span>
-<span class="source-line-no">320</span><span id="line-320"></span>
-<span class="source-line-no">321</span><span id="line-321">}</span>
+<span class="source-line-no">309</span><span id="line-309">        URI parsed;</span>
+<span class="source-line-no">310</span><span id="line-310">        try {</span>
+<span class="source-line-no">311</span><span id="line-311">            parsed = URI.create(uri.trim());</span>
+<span class="source-line-no">312</span><span id="line-312">        } catch (IllegalArgumentException e) {</span>
+<span class="source-line-no">313</span><span id="line-313">            throw new IllegalArgumentException("Malformed URI: " + e.getMessage(), e);</span>
+<span class="source-line-no">314</span><span id="line-314">        }</span>
+<span class="source-line-no">315</span><span id="line-315"></span>
+<span class="source-line-no">316</span><span id="line-316">        if (!"otpauth".equalsIgnoreCase(parsed.getScheme()))</span>
+<span class="source-line-no">317</span><span id="line-317">            throw new IllegalArgumentException("URI scheme must be 'otpauth'.");</span>
+<span class="source-line-no">318</span><span id="line-318"></span>
+<span class="source-line-no">319</span><span id="line-319">        if (!"totp".equalsIgnoreCase(parsed.getHost()))</span>
+<span class="source-line-no">320</span><span id="line-320">            throw new IllegalArgumentException("URI host must be 'totp'.");</span>
+<span class="source-line-no">321</span><span id="line-321"></span>
+<span class="source-line-no">322</span><span id="line-322">        String query = parsed.getRawQuery();</span>
+<span class="source-line-no">323</span><span id="line-323">        if (query == null || query.isBlank())</span>
+<span class="source-line-no">324</span><span id="line-324">            throw new IllegalArgumentException("URI has no query parameters.");</span>
+<span class="source-line-no">325</span><span id="line-325"></span>
+<span class="source-line-no">326</span><span id="line-326">        String secretParam = null;</span>
+<span class="source-line-no">327</span><span id="line-327">        String algorithmParam = null;</span>
+<span class="source-line-no">328</span><span id="line-328">        int digitsParam = DEFAULT_DIGITS;</span>
+<span class="source-line-no">329</span><span id="line-329">        int periodParam = DEFAULT_TIME_STEP;</span>
+<span class="source-line-no">330</span><span id="line-330"></span>
+<span class="source-line-no">331</span><span id="line-331">        // split uri</span>
+<span class="source-line-no">332</span><span id="line-332">        for (String part : query.split("&amp;"))</span>
+<span class="source-line-no">333</span><span id="line-333">        {</span>
+<span class="source-line-no">334</span><span id="line-334">            String[] kv = part.split("=", 2);</span>
+<span class="source-line-no">335</span><span id="line-335">            if (kv.length != 2)</span>
+<span class="source-line-no">336</span><span id="line-336">                continue;</span>
+<span class="source-line-no">337</span><span id="line-337"></span>
+<span class="source-line-no">338</span><span id="line-338">            String key = URLDecoder.decode(kv[0], StandardCharsets.UTF_8).toLowerCase();</span>
+<span class="source-line-no">339</span><span id="line-339">            String value = URLDecoder.decode(kv[1], StandardCharsets.UTF_8);</span>
+<span class="source-line-no">340</span><span id="line-340"></span>
+<span class="source-line-no">341</span><span id="line-341">            switch (key)</span>
+<span class="source-line-no">342</span><span id="line-342">            {</span>
+<span class="source-line-no">343</span><span id="line-343">                case "secret"    -&gt; secretParam    = value;</span>
+<span class="source-line-no">344</span><span id="line-344">                case "algorithm" -&gt; algorithmParam = value.toUpperCase();</span>
+<span class="source-line-no">345</span><span id="line-345">                case "digits"    -&gt; digitsParam    = Integer.parseInt(value);</span>
+<span class="source-line-no">346</span><span id="line-346">                case "period"    -&gt; periodParam    = Integer.parseInt(value);</span>
+<span class="source-line-no">347</span><span id="line-347">                default          -&gt; { /* ignore unknown params */ }</span>
+<span class="source-line-no">348</span><span id="line-348">            }</span>
+<span class="source-line-no">349</span><span id="line-349">        }</span>
+<span class="source-line-no">350</span><span id="line-350"></span>
+<span class="source-line-no">351</span><span id="line-351">        if (secretParam == null || secretParam.isBlank())</span>
+<span class="source-line-no">352</span><span id="line-352">            throw new IllegalArgumentException("URI is missing required 'secret' parameter.");</span>
+<span class="source-line-no">353</span><span id="line-353"></span>
+<span class="source-line-no">354</span><span id="line-354">        Secret secret = Secret.fromBase32(secretParam);</span>
+<span class="source-line-no">355</span><span id="line-355"></span>
+<span class="source-line-no">356</span><span id="line-356">        // determine the algo to use</span>
+<span class="source-line-no">357</span><span id="line-357">        HashAlgorithm algorithm = DEFAULT_ALGORITHM;</span>
+<span class="source-line-no">358</span><span id="line-358">        if (algorithmParam != null)</span>
+<span class="source-line-no">359</span><span id="line-359">        {</span>
+<span class="source-line-no">360</span><span id="line-360">            algorithm = switch (algorithmParam)</span>
+<span class="source-line-no">361</span><span id="line-361">            {</span>
+<span class="source-line-no">362</span><span id="line-362">                case "SHA256" -&gt; HashAlgorithm.SHA256;</span>
+<span class="source-line-no">363</span><span id="line-363">                case "SHA512" -&gt; HashAlgorithm.SHA512;</span>
+<span class="source-line-no">364</span><span id="line-364">                default       -&gt; HashAlgorithm.SHA1;</span>
+<span class="source-line-no">365</span><span id="line-365">            };</span>
+<span class="source-line-no">366</span><span id="line-366">        }</span>
+<span class="source-line-no">367</span><span id="line-367"></span>
+<span class="source-line-no">368</span><span id="line-368">        return new TotpGenerator(secret, periodParam, digitsParam, algorithm);</span>
+<span class="source-line-no">369</span><span id="line-369">    }</span>
+<span class="source-line-no">370</span><span id="line-370"></span>
+<span class="source-line-no">371</span><span id="line-371">}</span>
 
 
 
