@@ -32,6 +32,12 @@
  *   <li>{@link com.ayvacs.otp.HashAlgorithm} — enum of supported HMAC algorithms:
  *       {@code SHA1} (default, universally supported), {@code SHA256}, and
  *       {@code SHA512}.</li>
+ *   <li>{@link com.ayvacs.otp.ProtonAuthenticatorStore} — reads and writes
+ *       TOTP entries in the Proton Authenticator version-1 JSON format for
+ *       easy import/export (stores secrets in unencrypted plaintext).</li>
+ *   <li>{@link com.ayvacs.otp.TotpSwingApp} — minimal Java Swing desktop app
+ *       that displays live TOTP codes in a 2-wide grid and persists them via
+ *       {@link com.ayvacs.otp.ProtonAuthenticatorStore}.</li>
  * </ul>
  *
  * <h2>Use-case scenarios</h2>
@@ -70,6 +76,15 @@
  * {@link com.ayvacs.otp.HashAlgorithm#SHA512 SHA512}), a longer validity
  * window, or 7-/8-digit codes for higher entropy — provided both sides agree
  * on the parameters.
+ *
+ * <h3>Desktop 2FA viewer and Proton Authenticator transfer</h3>
+ * <p>Run {@link com.ayvacs.otp.TotpSwingApp} to manage an arbitrary number of
+ * TOTP codes in a 2-wide Swing grid.  Entries are persisted via
+ * {@link com.ayvacs.otp.ProtonAuthenticatorStore} using the same JSON schema
+ * as Proton Authenticator, making it straightforward to export or import
+ * accounts between the two.  Note that the JSON file is <strong>unencrypted
+ * plaintext</strong> on disk, so it should not be used for sensitive production
+ * secrets.
  *
  * <h2>Thread safety</h2>
  * <p>{@link com.ayvacs.otp.TotpGenerator} and {@link com.ayvacs.otp.Secret}
