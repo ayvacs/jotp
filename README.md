@@ -10,7 +10,15 @@
 
 # Java One-Time Password (JOTP)
 
-## [🔗 ayvacs.com/jotp](https://ayvacs.com/jotp) (full documentation)
+<a href="https://central.sonatype.com/artifact/com.ayvacs/jotp">
+    <img
+        src="https://img.shields.io/maven-central/v/com.ayvacs/jotp"
+        alt="Maven Central badge" />
+</a>
+
+* **Full documentation:** [ayvacs.com/jotp](https://ayvacs.com/jotp)
+* **Maven Central:** [central.sonatype.com](https://central.sonatype.com/artifact/com.ayvacs/jotp)
+
 
 A Java 17 library for generating and validating Time-based One-Time Passwords (TOTP) as specified by [RFC 6238](https://datatracker.ietf.org/doc/html/rfc6238) (TOTP) and [RFC 4226](https://datatracker.ietf.org/doc/html/rfc4226)</a> (HOTP). Also, a Swing application that implements the library and persists the session to disk.
 
