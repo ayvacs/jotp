@@ -37,8 +37,8 @@ public class TotpGenerator
     private static final int DEFAULT_DIGITS = 6;
     private static final HashAlgorithm DEFAULT_ALGORITHM = HashAlgorithm.SHA1;
     private static final Gson GSON = new GsonBuilder()
-            .setFormattingStyle(FormattingStyle.COMPACT)
-            .create();
+        .setFormattingStyle(FormattingStyle.COMPACT)
+        .create();
 
     // INSTANCE CONSTANTS
     private final Secret secret;
@@ -123,8 +123,8 @@ public class TotpGenerator
         {
             // encode the counter as 8 bytes (big-endian)
             byte[] counterBytes = ByteBuffer.allocate(8)
-                    .putLong(counter)
-                    .array();
+                .putLong(counter)
+                .array();
 
             // HMAC the counter with the shared secret
             Mac mac = Mac.getInstance(algorithm.icaName);
@@ -177,6 +177,32 @@ public class TotpGenerator
 
 
     /**
+     * Validates a TOTP code at a certain timestamp.
+     * 
+     * @param otp  the OTP string to validate
+     * @param time the reference point in time
+     * @return {@code true} if the code is valid, {@code false} otherwise (including
+     *         if {@code otp} is {@code null}, not the right digit length, or
+     *         {@code time} is negative)
+     */
+    private boolean validateAtTimestamp(String otp,
+                                        long time)
+    {
+        if (otp == null
+         || !otp.matches("\\d{"+digits+"}"))
+            return false;
+
+        // times before 1970 would produce a negative timestamp
+        if (time < 0)
+            return false;
+
+        // generate and compare
+        Instant instant = Instant.ofEpochSecond(time);
+        return generate(instant).equals(otp);
+    }
+
+
+    /**
      * Validates a TOTP code against a reference instant, allowing for clock skew
      * between the client and server.
      *
@@ -209,13 +235,8 @@ public class TotpGenerator
             long adjustedTime = instant.getEpochSecond()
                                 + (long)(i * timeStep);
             
-            // times before 1970 would produce a negative counter
-            if (adjustedTime < 0)
-                continue;
-
-            // generate and compare
-            Instant adjustedInstant = Instant.ofEpochSecond(adjustedTime);
-            if (generate(adjustedInstant).equals(otp))
+            boolean valid = validateAtTimestamp(otp, adjustedTime);
+            if (valid)
                 return true;
         }
 
@@ -274,10 +295,14 @@ public class TotpGenerator
 
         StringBuilder sb = new StringBuilder("otpauth://totp/");
         sb.append(encodedLabel);
-        sb.append("?secret=").append(secret.toBase32());
-        sb.append("&algorithm=").append(algorithm.uriName);
-        sb.append("&digits=").append(digits);
-        sb.append("&period=").append(timeStep);
+        sb.append("?secret=")
+          .append(secret.toBase32());
+        sb.append("&algorithm=")
+          .append(algorithm.uriName);
+        sb.append("&digits=")
+          .append(digits);
+        sb.append("&period=")
+          .append(timeStep);
 
         if (issuer != null && !issuer.isBlank())
         {
@@ -285,7 +310,8 @@ public class TotpGenerator
                 .encode(issuer, StandardCharsets.UTF_8)
                 .replace("+", "%20");
 
-            sb.append("&issuer=").append(encoded);
+            sb.append("&issuer=")
+              .append(encoded);
         }
 
         return sb.toString();
