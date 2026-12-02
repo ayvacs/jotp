@@ -53,16 +53,51 @@ implementation 'com.ayvacs:jotp:1.1.0'
 Refer to the [full documentation](https://ayvacs.com/jotp), but here is a basic example:
 
 ```java
-import com.ayvacs.otp.*;
+import com.ayvacs.otp.Secret;
+import com.ayvacs.otp.TotpGenerator;
+import java.time.Instant;
+import java.util.Scanner;
 
 public class Example
 {
+    // Validate with a tolerance of one time step
+    // (± 30 seconds) 
+    private static boolean validate(TotpGenerator totp,
+                                    String input)
+    {
+        return totp.validate(
+            input,
+            Instant.now(),
+            1)
+    }
+    
     public static void main(String[] args)
     {
-        Secret secret = Secret.generateSecret();
-        TotpGenerator gen = new TotpGenerator(secret);
-        String code = gen.generate(); // e.g. "482031"
-        boolean ok = gen.validate(code, Instant.now(), 1);
+        Scanner scanner = new Scanner(System.in);
+
+        // Create a TOTP generator (SHA-1, 6 digits, 30-sec period)
+        // from a cryptographically-secure secret.
+        TotpGenerator gen = new TotpGenerator(
+            Secret.generateSecret());
+        
+        // Create an authenticator-compatible provisioning URI.
+        String uri = totp.toOtpAuthUri(
+            "username@example.com",
+            "My App's Name");
+
+        // Display the URI so the user can enroll their auth app
+        // (in a real app, generate a QR from this URI)
+        System.out.println(uri);
+
+        // Generate and validate the current TOTP code
+        System.out.print("Enter the code displayed "
+            + "in your authenticator app: ");
+        String input = scanner.nextLine().trim();
+
+        boolean isValid = validate(totp, input);
+        System.out.println(isValid
+            ? "Authentication successful!"
+            : "Invalid or expired code.");
     }
 }
 ```
