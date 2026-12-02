@@ -44,7 +44,7 @@ Add the following to your `pom.xml`:
 
 or `settings.gradle`:
 
-```
+```gradle
 implementation 'com.ayvacs:jotp:1.1.0'
 ```
 
