@@ -38,14 +38,14 @@ Add the following to your `pom.xml`:
 <dependency>
     <groupId>com.ayvacs</groupId>
     <artifactId>jotp</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.1</version>
 </dependency>
 ```
 
 or `settings.gradle`:
 
 ```gradle
-implementation 'com.ayvacs:jotp:1.1.0'
+implementation 'com.ayvacs:jotp:1.2.1'
 ```
 
 ## Usage
