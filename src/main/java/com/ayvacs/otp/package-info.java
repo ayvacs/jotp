@@ -1,4 +1,12 @@
 /**
+ * <div align="center">
+ *     <a href="https://ayvacs.com/jotp">
+ *     <img
+ *         src="https://raw.githubusercontent.com/ayvacs/jotp/main/assets/banner.jpg"
+ *         width="70%"
+ *         alt="JOTP (Java One-Time Password)"/>
+ *     </a>
+ * </div>
  * <h1>JOTP (Java One-Time Password)</h1>
  *
  * <p>- a Java 17 library for generating and validating
