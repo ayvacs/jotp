@@ -2,7 +2,7 @@
  * <div align="center">
  *     <a href="https://ayvacs.com/jotp">
  *     <img
- *         src="https://raw.githubusercontent.com/ayvacs/jotp/main/assets/banner.jpg"
+ *         src="https://raw.githubusercontent.com/ayvacs/jotp/refs/heads/main/assets/banner.png"
  *         width="70%"
  *         alt="JOTP (Java One-Time Password)"/>
  *     </a>
