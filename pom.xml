@@ -189,7 +189,7 @@
                                         <resource>
                                             <directory>${project.build.directory}</directory>
                                             <includes>
-                                                <include>${project.build.finalName}.jar</include>
+                                                <include>${project.build.finalName}-all.jar</include>
                                             </includes>
                                         </resource>
                                     </resources>
@@ -213,7 +213,7 @@
                                     <appVersion>${project.version}</appVersion>
                                     <input>${project.build.directory}/jpackage-input</input>
                                     <destination>${java.io.tmpdir}/jotp-dist</destination>
-                                    <mainJar>${project.build.finalName}.jar</mainJar>
+                                    <mainJar>${project.build.finalName}-all.jar</mainJar>
                                     <mainClass>com.ayvacs.otp.TotpSwingApp</mainClass>
                                     <type>${jpackage.type}</type>
                                 </configuration>
