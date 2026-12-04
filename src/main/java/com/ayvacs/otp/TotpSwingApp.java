@@ -23,10 +23,14 @@ import javax.swing.event.DocumentListener;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
 import java.io.IOException;
@@ -66,6 +70,15 @@ import java.util.function.Consumer;
  */
 public class TotpSwingApp extends JFrame
 {
+    private static final Color COLOR_CANVAS         = Color.decode("#F8FAFC");
+    private static final Color COLOR_SURFACE        = Color.decode("#FFFFFF");
+    private static final Color COLOR_BORDER         = Color.decode("#E2E8F0");
+    private static final Color COLOR_INK            = Color.decode("#0F172A");
+    private static final Color COLOR_MUTED          = Color.decode("#64748B");
+    private static final Color COLOR_ACCENT         = Color.decode("#2563EB");
+    private static final Color COLOR_ACCENT_SOFT    = Color.decode("#EFF6FF");
+    private static final Color COLOR_DANGER         = Color.decode("#DC2626");
+    private static final Color COLOR_DANGER_SOFT    = Color.decode("#FEF2F2");
 
     private static final Path DEFAULT_VAULT_PATH = Paths.get(
             System.getProperty("user.home"), ".jotp", "proton-authenticator.json");
@@ -109,19 +122,26 @@ public class TotpSwingApp extends JFrame
         this.store = store;
 
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        setLayout(new BorderLayout(8, 8));
-        setMinimumSize(new Dimension(640, 420));
+        setLayout(new BorderLayout(0, 0));
+        setMinimumSize(new Dimension(680, 460));
+        getContentPane().setBackground(COLOR_CANVAS);
 
         add(buildHeaderPanel(), BorderLayout.NORTH);
 
-        gridPanel = new JPanel(new GridLayout(0, 2, 10, 10));
-        gridPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        gridPanel = new JPanel(new GridLayout(0, 2, 12, 12));
+        gridPanel.setBackground(COLOR_CANVAS);
+        gridPanel.setBorder(BorderFactory.createEmptyBorder(14, 16, 16, 16));
 
         emptyLabel = new JLabel("No 2FA codes yet. Click \"+ Add Code\" to add one.");
-        emptyLabel.setBorder(BorderFactory.createEmptyBorder(20, 10, 20, 10));
+        emptyLabel.setForeground(COLOR_MUTED);
+        emptyLabel.setFont(emptyLabel.getFont().deriveFont(13f));
+        emptyLabel.setBorder(BorderFactory.createEmptyBorder(32, 16, 32, 16));
 
         contentWrapper = new JPanel(new BorderLayout());
+        contentWrapper.setBackground(COLOR_CANVAS);
         JScrollPane scrollPane = new JScrollPane(contentWrapper);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        scrollPane.getViewport().setBackground(COLOR_CANVAS);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
         add(scrollPane, BorderLayout.CENTER);
 
@@ -170,27 +190,65 @@ public class TotpSwingApp extends JFrame
     {
         JPanel header = new JPanel();
         header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+        header.setBackground(COLOR_SURFACE);
+        header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, COLOR_BORDER));
 
-        JPanel toolbar = new JPanel(new BorderLayout(8, 0));
-        toolbar.setBorder(BorderFactory.createEmptyBorder(8, 10, 4, 10));
+        JPanel toolbar = new JPanel(new BorderLayout(12, 0));
+        toolbar.setOpaque(false);
+        toolbar.setBorder(BorderFactory.createEmptyBorder(10, 16, 6, 16));
+
+        JPanel titleGroup = new JPanel();
+        titleGroup.setLayout(new BoxLayout(titleGroup, BoxLayout.Y_AXIS));
+        titleGroup.setOpaque(false);
+
+        JLabel appTitle = new JLabel("JOTP Authenticator");
+        appTitle.setForeground(COLOR_INK);
+        appTitle.setFont(appTitle.getFont().deriveFont(Font.BOLD, 16f));
 
         JLabel pathLabel = new JLabel("Vault: " + store.getFilePath());
+        pathLabel.setForeground(COLOR_MUTED);
         pathLabel.setFont(pathLabel.getFont().deriveFont(11f));
-        toolbar.add(pathLabel, BorderLayout.WEST);
 
-        JButton addButton = new JButton("+ Add Code");
+        titleGroup.add(appTitle);
+        titleGroup.add(Box.createVerticalStrut(2));
+        titleGroup.add(pathLabel);
+        toolbar.add(titleGroup, BorderLayout.WEST);
+
+        JButton addButton = createStyledButton("+ Add Code", COLOR_ACCENT, COLOR_SURFACE, 8, 14);
+        addButton.setFont(addButton.getFont().deriveFont(Font.BOLD, 12f));
         addButton.addActionListener(e -> onAddEntry());
-        toolbar.add(addButton, BorderLayout.EAST);
+        JPanel addWrapper = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        addWrapper.setOpaque(false);
+        addWrapper.add(addButton);
+        toolbar.add(addWrapper, BorderLayout.EAST);
 
+        JPanel warningStrip = new JPanel(new BorderLayout());
+        warningStrip.setBackground(COLOR_DANGER_SOFT);
+        warningStrip.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, COLOR_BORDER),
+                BorderFactory.createEmptyBorder(6, 16, 6, 16)));
         JLabel warningLabel = new JLabel(
                 "WARNING: Secrets are stored in plaintext JSON on disk (unencrypted).");
-        warningLabel.setForeground(new Color(160, 40, 20));
+        warningLabel.setForeground(COLOR_DANGER);
         warningLabel.setFont(warningLabel.getFont().deriveFont(Font.BOLD, 11f));
-        warningLabel.setBorder(BorderFactory.createEmptyBorder(2, 10, 6, 10));
+        warningStrip.add(warningLabel, BorderLayout.CENTER);
 
         header.add(toolbar);
-        header.add(warningLabel);
+        header.add(warningStrip);
         return header;
+    }
+
+    private static JButton createStyledButton(String text, Color bg, Color fg, int padV, int padH)
+    {
+        JButton button = new JButton(text);
+        button.setBackground(bg);
+        button.setForeground(fg);
+        button.setOpaque(true);
+        button.setBorderPainted(false);
+        button.setFocusPainted(false);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setBorder(BorderFactory.createEmptyBorder(padV, padH, padV, padH));
+        return button;
     }
 
     private void loadVault()
@@ -300,24 +358,39 @@ public class TotpSwingApp extends JFrame
                               int period,
                               Consumer<Entry> onDelete)
         {
-            super(new BorderLayout(6, 6));
+            super(new BorderLayout(6, 8));
             this.generator = generator;
             this.period = period;
 
-            setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(new Color(200, 200, 200)),
-                    BorderFactory.createEmptyBorder(10, 12, 10, 12)));
-            setBackground(Color.WHITE);
+            setOpaque(false);
+            setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
 
             add(buildHeader(entry), BorderLayout.NORTH);
 
             codeLabel = new JLabel("------");
-            codeLabel.setFont(new Font(Font.MONOSPACED, Font.BOLD, 26));
+            codeLabel.setFont(new Font(Font.MONOSPACED, Font.BOLD, 28));
+            codeLabel.setForeground(COLOR_INK);
             add(codeLabel, BorderLayout.CENTER);
 
             timerLabel = new JLabel(period + "s");
-            timerLabel.setForeground(Color.DARK_GRAY);
+            timerLabel.setFont(timerLabel.getFont().deriveFont(Font.BOLD, 12f));
+            timerLabel.setForeground(COLOR_MUTED);
             add(buildFooter(entry, onDelete), BorderLayout.SOUTH);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g)
+        {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int w = getWidth();
+            int h = getHeight();
+            g2.setColor(COLOR_SURFACE);
+            g2.fillRoundRect(0, 0, w - 1, h - 1, 12, 12);
+            g2.setColor(COLOR_BORDER);
+            g2.drawRoundRect(0, 0, w - 1, h - 1, 12, 12);
+            g2.dispose();
+            super.paintComponent(g);
         }
 
         static TotpCardPanel create(Entry entry, Consumer<Entry> onDelete)
@@ -342,6 +415,7 @@ public class TotpSwingApp extends JFrame
             long remaining = period - (now.getEpochSecond() % period);
             codeLabel.setText(formatCode(code));
             timerLabel.setText(remaining + "s");
+            timerLabel.setForeground(remaining <= 5 ? COLOR_DANGER : COLOR_MUTED);
         }
 
         private JPanel buildHeader(Entry entry)
@@ -355,6 +429,7 @@ public class TotpSwingApp extends JFrame
                     : "Unnamed";
             JLabel titleLabel = new JLabel(title);
             titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 14f));
+            titleLabel.setForeground(COLOR_INK);
             top.add(titleLabel);
 
             String issuer = ProtonAuthenticatorStore.parseIssuer(entry.content.uri);
@@ -362,7 +437,7 @@ public class TotpSwingApp extends JFrame
             {
                 JLabel issuerLabel = new JLabel(issuer);
                 issuerLabel.setFont(issuerLabel.getFont().deriveFont(11f));
-                issuerLabel.setForeground(Color.GRAY);
+                issuerLabel.setForeground(COLOR_MUTED);
                 top.add(issuerLabel);
             }
 
@@ -375,13 +450,15 @@ public class TotpSwingApp extends JFrame
             bottom.setOpaque(false);
             bottom.add(timerLabel, BorderLayout.WEST);
 
-            JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+            JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
             actions.setOpaque(false);
 
-            JButton copyButton = new JButton("Copy");
+            JButton copyButton = createStyledButton("Copy", COLOR_ACCENT_SOFT, COLOR_ACCENT, 5, 10);
+            copyButton.setFont(copyButton.getFont().deriveFont(Font.BOLD, 11f));
             copyButton.addActionListener(e -> copyCodeToClipboard());
 
-            JButton deleteButton = new JButton("Delete");
+            JButton deleteButton = createStyledButton("Delete", COLOR_DANGER_SOFT, COLOR_DANGER, 5, 10);
+            deleteButton.setFont(deleteButton.getFont().deriveFont(Font.BOLD, 11f));
             deleteButton.addActionListener(e -> onDelete.accept(entry));
 
             actions.add(copyButton);
