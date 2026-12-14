@@ -12,12 +12,30 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+name: Publish to Maven Central
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
       - name: Set up JDK
         uses: actions/setup-java@v5
         with:
           java-version: '25'
           distribution: 'microsoft'
-          server-id: central # matches <publishingServerId>central</publishingServerId>
+          cache: maven
+          server-id: central
           server-username: CENTRAL_USERNAME
           server-password: CENTRAL_TOKEN
 
@@ -31,4 +49,4 @@ jobs:
         env:
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
-        run: mvn -B deploy
+        run: mvn -B -Pcentral-publishing deploy
